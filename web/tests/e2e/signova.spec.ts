@@ -69,12 +69,7 @@ test('Signova desktop workflow: public pages, auth guest, communicate, lens, coa
   if ((await selects.count()) >= 3) {
     await selects.nth(2).selectOption({ index: 1 });
   }
-  const activateDemoBtn = page.getByRole('button', { name: /Aktifkan Mode Demonstrasi/i }).first();
-  if (await activateDemoBtn.isVisible().catch(() => false)) {
-    await activateDemoBtn.click();
-  } else {
-    await page.getByLabel('Mode Demonstrasi').first().check();
-  }
+  await page.getByLabel('Mode Demonstrasi').first().check();
 
   const insertInput = page.locator('input[placeholder*="Sisipkan kata"]').first();
   const sisipkanBtn = page.getByRole('button', { name: /Sisipkan/i }).first();
