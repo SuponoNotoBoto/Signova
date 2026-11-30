@@ -162,6 +162,40 @@ export const CommunicateFeature: React.FC<{ initialTab?: 'translator' | 'modes' 
   const [copiedFeedback, setCopiedFeedback] = useState(false);
   const [speechNotice, setSpeechNotice] = useState<string | null>(null);
 
+  const [handsFreeMode, setHandsFreeMode] = useState(true);
+  const [handsFreeStatus, setHandsFreeStatus] = useState<string | null>(null);
+  const streakRef = useRef<{ gloss: string; count: number }>({ gloss: '', count: 0 });
+  const lastAutoAddedRef = useRef<{ gloss: string; time: number }>({ gloss: '', time: 0 });
+  const handsDownTimerRef = useRef<number | null>(null);
+  const tokensRef = useRef(tokens);
+  const finalMessageRef = useRef(finalMessage);
+  const isMessageConfirmedRef = useRef(isMessageConfirmed);
+  const handsFreeModeRef = useRef(handsFreeMode);
+
+  useEffect(() => {
+    tokensRef.current = tokens;
+  }, [tokens]);
+  useEffect(() => {
+    finalMessageRef.current = finalMessage;
+  }, [finalMessage]);
+  useEffect(() => {
+    isMessageConfirmedRef.current = isMessageConfirmed;
+  }, [isMessageConfirmed]);
+  useEffect(() => {
+    handsFreeModeRef.current = handsFreeMode;
+    if (!handsFreeMode && handsDownTimerRef.current !== null) {
+      window.clearTimeout(handsDownTimerRef.current);
+      handsDownTimerRef.current = null;
+    }
+  }, [handsFreeMode]);
+  useEffect(() => {
+    return () => {
+      if (handsDownTimerRef.current !== null) {
+        window.clearTimeout(handsDownTimerRef.current);
+      }
+    };
+  }, []);
+
   const mutateTokens = (mutator: (list: SentenceTokenLinkedList) => void) => {
     undoStackRef.current.push(tokens.map((t) => ({ ...t })));
     redoStackRef.current.clear();
@@ -610,7 +644,7 @@ export const CommunicateFeature: React.FC<{ initialTab?: 'translator' | 'modes' 
 
   const handleLandmarkResult = (
     seq: number[][],
-    stats: { frameCount: number; missingRatio: number }
+    stats: { frameCount: number; missingRatio: number; timestampMs?: number }
   ) => {
     setLastCaptureStats({
       frameCount: stats.frameCount,
@@ -628,18 +662,98 @@ export const CommunicateFeature: React.FC<{ initialTab?: 'translator' | 'modes' 
     setCameraState('ready');
     if (browserInference.runtimeAvailable) {
       const predicted = browserInference.classifySequence(seq, 4);
-      setLiveCapturedCandidates(
-        predicted.map((c) => {
-          const matchedVocab = vocabulary.find(
-            (v) => v.gloss.toUpperCase() === c.gloss.toUpperCase()
+      const formatted = predicted.map((c) => {
+        const matchedVocab = vocabulary.find(
+          (v) => v.gloss.toUpperCase() === c.gloss.toUpperCase()
+        );
+        return {
+          gloss: c.gloss,
+          baseScore: c.score,
+          vocabId: matchedVocab?.id,
+        };
+      });
+      setLiveCapturedCandidates(formatted);
+
+      if (handsFreeModeRef.current && !demoModeEnabled && formatted.length > 0) {
+        const curTokens = tokensRef.current;
+        const curLast = curTokens.length > 0 ? curTokens[curTokens.length - 1].gloss : undefined;
+        const rankedNow = rankCandidatesWithContext(
+          recognitionGraph,
+          formatted,
+          activeContext,
+          curLast
+        );
+        const top = rankedNow[0];
+        if (top && top.adjustedScore >= 0.35) {
+          if (streakRef.current.gloss === top.gloss) {
+            streakRef.current.count += 1;
+          } else {
+            streakRef.current = { gloss: top.gloss, count: 1 };
+          }
+          setHandsFreeStatus(
+            `Mode Hands-Free: menstabilkan "${top.gloss}" (${streakRef.current.count}/2)...`
           );
-          return {
-            gloss: c.gloss,
-            baseScore: c.score,
-            vocabId: matchedVocab?.id,
-          };
-        })
+          const now = stats.timestampMs ?? 0;
+          const cooldownPassed = now - lastAutoAddedRef.current.time >= 2200;
+          const notImmediateRepeat =
+            lastAutoAddedRef.current.gloss !== top.gloss ||
+            now - lastAutoAddedRef.current.time >= 4500;
+
+          if (streakRef.current.count >= 2 && cooldownPassed && notImmediateRepeat) {
+            undoStackRef.current.push(curTokens.map((t) => ({ ...t })));
+            redoStackRef.current.clear();
+            const list = SentenceTokenLinkedList.fromArray(curTokens);
+            list.append({
+              id: `tok-${now}`,
+              gloss: top.gloss,
+              source: 'recognition',
+              confidence: top.adjustedScore,
+            });
+            setTokens(list.toArray());
+            setFinalMessageOverride(null);
+            setIsMessageConfirmed(false);
+            setCanUndo(!undoStackRef.current.isEmpty);
+            setCanRedo(!redoStackRef.current.isEmpty);
+            lastAutoAddedRef.current = { gloss: top.gloss, time: now };
+            streakRef.current = { gloss: '', count: 0 };
+            setHandsFreeStatus(`Otomatis ditambahkan ke kalimat: "${top.gloss}"`);
+          }
+        } else {
+          streakRef.current = { gloss: '', count: 0 };
+        }
+      }
+    }
+  };
+
+  const handleHandPresenceChange = (handsCount: number) => {
+    if (!handsFreeModeRef.current || demoModeEnabled) return;
+    if (handsCount > 0) {
+      if (handsDownTimerRef.current !== null) {
+        window.clearTimeout(handsDownTimerRef.current);
+        handsDownTimerRef.current = null;
+        setHandsFreeStatus('Tangan terdeteksi kembali, melanjutkan penyusunan kalimat...');
+      }
+      return;
+    }
+
+    if (
+      tokensRef.current.length > 0 &&
+      !isMessageConfirmedRef.current &&
+      handsDownTimerRef.current === null
+    ) {
+      setHandsFreeStatus(
+        'Tangan turun: mengonfirmasi dan membacakan kalimat otomatis dalam 2,5 detik...'
       );
+      handsDownTimerRef.current = window.setTimeout(() => {
+        handsDownTimerRef.current = null;
+        if (!handsFreeModeRef.current || tokensRef.current.length === 0) return;
+        const msg = finalMessageRef.current.trim();
+        if (!msg) return;
+        setIsMessageConfirmed(true);
+        const res = speakIndonesian(msg, user.speechRate || 1.0);
+        setSpeechNotice(res.message);
+        setHandsFreeStatus(`Kalimat dibacakan otomatis: "${msg}"`);
+      }, 2500);
     }
   };
 
@@ -699,6 +813,7 @@ export const CommunicateFeature: React.FC<{ initialTab?: 'translator' | 'modes' 
               onToggleDemoMode={setDemoModeEnabled}
               onCapturedLandmarks={handleLandmarkResult}
               onLiveSlidingWindow={handleLandmarkResult}
+              onHandPresenceChange={handleHandPresenceChange}
             />
 
             <div className="bg-white border border-[#E7E5E0] rounded-2xl p-4 sm:p-5 space-y-3">
@@ -782,14 +897,41 @@ export const CommunicateFeature: React.FC<{ initialTab?: 'translator' | 'modes' 
 
           <div className="xl:col-span-5 space-y-4">
             <section className="bg-white border border-[#E7E5E0] rounded-2xl p-5 space-y-4">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-sm font-semibold text-[#141414]">
                   Kandidat Pengenalan Isyarat
                 </h2>
-                <span className="text-[11px] font-mono text-[#595955]">
-                  {demoModeEnabled ? 'Mode Demonstrasi' : modelStatus.available ? 'Model Aktif' : 'Model Belum Tersedia'}
-                </span>
+                <div className="flex items-center gap-2">
+                  <label className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#141414] px-2.5 py-1 rounded-full bg-[#F8F7F4] border border-[#E7E5E0] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={handsFreeMode}
+                      onChange={(e) => {
+                        const checked = e.target.checked;
+                        setHandsFreeMode(checked);
+                        setHandsFreeStatus(
+                          checked
+                            ? 'Mode Hands-Free aktif: kata stabil otomatis masuk ke kalimat & dibacakan saat tangan turun.'
+                            : null
+                        );
+                      }}
+                    />
+                    <span>Hands-Free (Tanpa Klik)</span>
+                  </label>
+                  <span className="text-[11px] font-mono text-[#595955]">
+                    {demoModeEnabled ? 'Mode Demonstrasi' : modelStatus.available ? 'Model Aktif' : 'Model Belum Tersedia'}
+                  </span>
+                </div>
               </div>
+
+              {handsFreeStatus && (
+                <div
+                  role="status"
+                  className="p-2.5 rounded-xl bg-[#E5EAAE]/45 border border-[#D4DBA0] text-xs font-medium text-[#141414]"
+                >
+                  {handsFreeStatus}
+                </div>
+              )}
 
               {!canShowCandidates ? (
                 <div className="p-4 rounded-xl bg-[#F8F7F4] border border-[#E7E5E0] space-y-3">
@@ -948,14 +1090,9 @@ export const CommunicateFeature: React.FC<{ initialTab?: 'translator' | 'modes' 
 
             <section className="bg-white border border-[#E7E5E0] rounded-2xl p-5 space-y-4">
               <div className="flex items-center justify-between gap-2">
-                <div>
-                  <h2 className="text-sm font-semibold text-[#141414]">
-                    Smart Sentence Builder
-                  </h2>
-                  <p className="text-[11px] text-[#595955]">
-                    Doubly Linked List + History Stack (Undo/Redo).
-                  </p>
-                </div>
+                <h2 className="text-sm font-semibold text-[#141414]">
+                  Smart Sentence Builder
+                </h2>
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"

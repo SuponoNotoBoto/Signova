@@ -40,12 +40,13 @@ interface CameraWorkspaceProps {
   onToggleDemoMode?: (enabled: boolean) => void;
   onCapturedLandmarks?: (
     sequence: number[][],
-    stats: { frameCount: number; missingRatio: number }
+    stats: { frameCount: number; missingRatio: number; timestampMs?: number }
   ) => void;
   onLiveSlidingWindow?: (
     sequence: number[][],
-    stats: { frameCount: number; missingRatio: number }
+    stats: { frameCount: number; missingRatio: number; timestampMs?: number }
   ) => void;
+  onHandPresenceChange?: (handsCount: number) => void;
 }
 
 export const CameraWorkspace: React.FC<CameraWorkspaceProps> = ({
@@ -60,6 +61,7 @@ export const CameraWorkspace: React.FC<CameraWorkspaceProps> = ({
   onToggleDemoMode,
   onCapturedLandmarks,
   onLiveSlidingWindow,
+  onHandPresenceChange,
 }) => {
   const selectDeviceId = useId();
   const selectStateId = useId();
@@ -84,6 +86,8 @@ export const CameraWorkspace: React.FC<CameraWorkspaceProps> = ({
   const isCapturingRef = useRef(isCapturing);
   const showLandmarkGuideRef = useRef(showLandmarkGuide);
   const onLiveSlidingWindowRef = useRef(onLiveSlidingWindow);
+  const onHandPresenceChangeRef = useRef(onHandPresenceChange);
+  const lastReportedHandsRef = useRef(-1);
   const rollingBufferRef = useRef<Array<{ vector: number[]; detected: boolean }>>([]);
   const lastLiveEmitRef = useRef(0);
   useEffect(() => {
@@ -95,6 +99,9 @@ export const CameraWorkspace: React.FC<CameraWorkspaceProps> = ({
   useEffect(() => {
     onLiveSlidingWindowRef.current = onLiveSlidingWindow;
   }, [onLiveSlidingWindow]);
+  useEffect(() => {
+    onHandPresenceChangeRef.current = onHandPresenceChange;
+  }, [onHandPresenceChange]);
 
   const accentBadgeClass = {
     lime: 'bg-[#E5EAAE] text-[#141414]',
@@ -153,6 +160,10 @@ export const CameraWorkspace: React.FC<CameraWorkspaceProps> = ({
           const detection = tracker.detectFrame(video, performance.now());
           if (detection) {
             setLiveHandsCount(detection.handsDetected);
+            if (detection.handsDetected !== lastReportedHandsRef.current) {
+              lastReportedHandsRef.current = detection.handsDetected;
+              onHandPresenceChangeRef.current?.(detection.handsDetected);
+            }
             if (isCapturingRef.current) {
               capturedBufferRef.current.push(detection.vector);
               totalCountRef.current += 1;
@@ -184,6 +195,7 @@ export const CameraWorkspace: React.FC<CameraWorkspaceProps> = ({
                   onLiveSlidingWindowRef.current(resampled, {
                     frameCount: rollingBufferRef.current.length,
                     missingRatio,
+                    timestampMs: Date.now(),
                   });
                 }
               }
