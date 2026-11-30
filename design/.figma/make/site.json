@@ -1,0 +1,10 @@
+{
+  "description": "Connect, learn, and discover Bahasa Isyarat Indonesia with AI-assisted communication tools, interactive lessons, a sign dictionary, and community-verified resources.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

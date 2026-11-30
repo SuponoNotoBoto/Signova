@@ -1,0 +1,71 @@
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700&display=swap');
+@import 'tailwindcss';
+
+@theme {
+  --font-serif: 'Instrument Serif', Georgia, serif;
+  --font-sans: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'IBM Plex Mono', monospace;
+
+  --color-ivory: #F8F7F4;
+  --color-surface: #FFFFFF;
+  --color-ink: #141414;
+  --color-ink-secondary: #343432;
+  --color-stone: #747470;
+  --color-border-soft: #E7E5E0;
+
+  --color-lavender: #DCD3F4;
+  --color-lime: #E5EAAE;
+  --color-peach: #F6D8BE;
+  --color-sky: #D6E5F5;
+
+  --color-success: #16805B;
+  --color-warning: #A16207;
+  --color-error: #B91C1C;
+}
+
+@layer base {
+  html {
+    background-color: #F8F7F4;
+    color: #141414;
+    font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background-color: #F8F7F4;
+    color: #141414;
+    overflow-x: hidden;
+  }
+
+  :focus-visible {
+    outline: 2px solid #141414;
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Subtle editorial spin for circular seal */
+@keyframes slow-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-editorial-seal {
+  animation: slow-spin 36s linear infinite;
+}

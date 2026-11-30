@@ -1,0 +1,248 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import React, { useId, useState } from 'react';
+import { CheckCircle2, LogOut, ShieldCheck, Sliders, Volume2 } from 'lucide-react';
+import { useSignova } from '@/context/SignovaContext';
+import { REGION_FILTERS } from '@/data/fallbackData';
+import { ROLE_LABELS } from '@/types/signova';
+
+export const SettingsFeature: React.FC = () => {
+  const router = useRouter();
+  const { user, contexts, updateUserPreferences, signOut, addAuditLog } = useSignova();
+
+  const nameId = useId();
+  const purposeId = useId();
+  const regionId = useId();
+  const contextId = useId();
+  const rateId = useId();
+
+  const [name, setName] = useState(user.name);
+  const [purpose, setPurpose] = useState(user.purpose);
+  const [region, setRegion] = useState(user.regionalPreference);
+  const [defaultContext, setDefaultContext] = useState(user.defaultContext);
+  const [speechRate, setSpeechRate] = useState(user.speechRate);
+  const [autoSpeak, setAutoSpeak] = useState(user.autoSpeakConfirmed);
+  const [historyConsent, setHistoryConsent] = useState(user.saveHistoryConsent);
+  const [reducedMotion, setReducedMotion] = useState(user.reducedMotion);
+  const [highContrastBorders, setHighContrastBorders] = useState(user.highContrastBorders);
+  const [savedFeedback, setSavedFeedback] = useState(false);
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await updateUserPreferences({
+      name,
+      purpose,
+      regionalPreference: region,
+      defaultContext,
+      speechRate,
+      autoSpeakConfirmed: autoSpeak,
+      saveHistoryConsent: historyConsent,
+      reducedMotion,
+      highContrastBorders,
+    });
+    await addAuditLog('Memperbarui preferensi profil dan aksesibilitas', user.name);
+    setSavedFeedback(true);
+    window.setTimeout(() => setSavedFeedback(false), 2500);
+  };
+
+  return (
+    <div className="space-y-6 max-w-4xl">
+      <div className="pb-5 border-b border-[#E7E5E0]">
+        <span className="text-xs font-mono uppercase tracking-wider text-[#595955]">
+          Profil, Aksesibilitas & Kendali Privasi
+        </span>
+        <h1 className="text-[28px] font-semibold tracking-tight text-[#141414] mt-1">
+          Pengaturan Akun & Preferensi
+        </h1>
+        <p className="text-sm text-[#595955]">
+          Kelola preferensi komunikasi, suara, aksesibilitas tampilan, serta persetujuan data tanpa
+          kebutuhan lokasi GPS.
+        </p>
+      </div>
+
+      {savedFeedback && (
+        <div
+          role="status"
+          className="p-3.5 rounded-xl bg-[#16805B]/12 border border-[#16805B]/40 flex items-center gap-2 text-xs text-[#16805B] font-medium"
+        >
+          <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+          Pengaturan berhasil disimpan.
+        </div>
+      )}
+
+      <form onSubmit={(e) => void handleSave(e)} className="space-y-6">
+        <section className="bg-white border border-[#E7E5E0] rounded-2xl p-6 space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-base font-semibold text-[#141414]">Profil & Fokus Penggunaan</h2>
+            <span className="px-2.5 py-0.5 rounded-full bg-[#F8F7F4] border border-[#E7E5E0] text-xs font-medium text-[#343432]">
+              {user.isAuthenticated ? ROLE_LABELS[user.role] : 'Mode Publik'}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label htmlFor={nameId} className="block text-xs font-semibold text-[#141414] mb-1">
+                Nama Tampilan
+              </label>
+              <input
+                id={nameId}
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="w-full px-3.5 py-2.5 min-h-[42px] rounded-xl bg-white border border-[#858580] text-sm"
+              />
+            </div>
+
+            <div>
+              <label htmlFor={purposeId} className="block text-xs font-semibold text-[#141414] mb-1">
+                Tujuan Penggunaan
+              </label>
+              <input
+                id={purposeId}
+                type="text"
+                value={purpose}
+                onChange={(e) => setPurpose(e.target.value)}
+                className="w-full px-3.5 py-2.5 min-h-[42px] rounded-xl bg-white border border-[#858580] text-sm"
+              />
+            </div>
+
+            <div>
+              <label htmlFor={regionId} className="block text-xs font-semibold text-[#141414] mb-1">
+                Preferensi Referensi Wilayah (Opsional)
+              </label>
+              <select
+                id={regionId}
+                value={region}
+                onChange={(e) => setRegion(e.target.value)}
+                className="w-full px-3.5 py-2.5 min-h-[42px] rounded-xl bg-white border border-[#858580] text-sm"
+              >
+                {REGION_FILTERS.filter((r) => r !== 'Wilayah Belum Tercatat').map((r) => (
+                  <option key={r} value={r}>
+                    {r}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor={contextId} className="block text-xs font-semibold text-[#141414] mb-1">
+                Konteks Komunikasi Bawaan
+              </label>
+              <select
+                id={contextId}
+                value={defaultContext}
+                onChange={(e) => setDefaultContext(e.target.value)}
+                className="w-full px-3.5 py-2.5 min-h-[42px] rounded-xl bg-white border border-[#858580] text-sm"
+              >
+                {contexts.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </section>
+
+        <section className="bg-white border border-[#E7E5E0] rounded-2xl p-6 space-y-4">
+          <div className="flex items-center gap-2">
+            <Volume2 className="w-4 h-4 text-[#141414]" aria-hidden="true" />
+            <h2 className="text-base font-semibold text-[#141414]">Keluaran Suara & Aksesibilitas</h2>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+            <div>
+              <label htmlFor={rateId} className="block text-xs font-semibold text-[#141414] mb-1">
+                Kecepatan Pembacaan Suara ({speechRate.toFixed(2)}x)
+              </label>
+              <input
+                id={rateId}
+                type="range"
+                min={0.75}
+                max={1.25}
+                step={0.05}
+                value={speechRate}
+                onChange={(e) => setSpeechRate(Number(e.target.value))}
+                className="w-full accent-[#141414]"
+              />
+            </div>
+
+            <div className="space-y-2.5 text-xs">
+              <label className="flex items-center gap-2.5 text-[#141414]">
+                <input
+                  type="checkbox"
+                  checked={autoSpeak}
+                  onChange={(e) => setAutoSpeak(e.target.checked)}
+                />
+                <span>Bacakan suara otomatis setelah pesan dikonfirmasi pengguna</span>
+              </label>
+
+              <label className="flex items-center gap-2.5 text-[#141414]">
+                <input
+                  type="checkbox"
+                  checked={reducedMotion}
+                  onChange={(e) => setReducedMotion(e.target.checked)}
+                />
+                <span>Aktifkan pengurangan animasi antarmuka (Reduced Motion)</span>
+              </label>
+
+              <label className="flex items-center gap-2.5 text-[#141414]">
+                <input
+                  type="checkbox"
+                  checked={highContrastBorders}
+                  onChange={(e) => setHighContrastBorders(e.target.checked)}
+                />
+                <span>Pertegas garis tepi komponen untuk keterbacaan tambahan</span>
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <section className="bg-white border border-[#E7E5E0] rounded-2xl p-6 space-y-3">
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-[#16805B]" aria-hidden="true" />
+            <h2 className="text-base font-semibold text-[#141414]">Privasi & Persetujuan</h2>
+          </div>
+
+          <label className="flex items-start gap-2.5 p-3 rounded-xl bg-[#F8F7F4] border border-[#E7E5E0] text-xs text-[#141414]">
+            <input
+              type="checkbox"
+              checked={historyConsent}
+              onChange={(e) => setHistoryConsent(e.target.checked)}
+              className="mt-0.5"
+            />
+            <span>
+              Izinkan penyimpanan riwayat percakapan ruang kolaborasi hanya ketika lawan bicara juga
+              menyetujui secara eksplisit (nonaktif secara bawaan).
+            </span>
+          </label>
+        </section>
+
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="submit"
+            className="inline-flex items-center gap-2 px-6 py-2.5 min-h-[44px] rounded-full bg-[#141414] text-white text-sm font-medium hover:bg-[#2A2A28] transition"
+          >
+            <Sliders className="w-4 h-4" aria-hidden="true" />
+            Simpan Pengaturan
+          </button>
+
+          {user.isAuthenticated && (
+            <button
+              type="button"
+              onClick={async () => {
+                await signOut();
+                router.push('/');
+              }}
+              className="inline-flex items-center gap-2 px-5 py-2.5 min-h-[44px] rounded-full border border-[#B91C1C]/50 text-xs font-medium text-[#B91C1C] hover:bg-[#B91C1C]/10 transition"
+            >
+              <LogOut className="w-4 h-4" aria-hidden="true" />
+              Keluar dari Akun
+            </button>
+          )}
+        </div>
+      </form>
+    </div>
+  );
+};
