@@ -1,0 +1,102 @@
+@import "tailwindcss";
+
+:root {
+  --signova-canvas: #f8f7f4;
+  --signova-surface: #ffffff;
+  --signova-ink: #141414;
+  --signova-ink-secondary: #343432;
+  --signova-muted: #595955;
+  --signova-muted-accessible: #595955;
+  --signova-border: #e7e5e0;
+  --signova-control-border: #858580;
+  --signova-focus: #141414;
+  --signova-communicate: #e5eaae;
+  --signova-coach: #f6d8be;
+  --signova-lens: #dcd3f4;
+  --signova-community: #d6e5f5;
+  --signova-success: #16805b;
+  --signova-warning: #8a5205;
+  --signova-error: #b91c1c;
+  --signova-radius-sm: 6px;
+  --signova-radius-control: 8px;
+  --signova-radius-panel: 12px;
+  --signova-radius-media: 16px;
+  --signova-radius-pill: 9999px;
+  --signova-shadow-subtle: 0 4px 16px rgb(20 20 20 / 0.06);
+  --signova-shadow-floating: 0 12px 32px rgb(20 20 20 / 0.10);
+}
+
+@theme inline {
+  --font-serif: var(--font-instrument-serif), Georgia, serif;
+  --font-sans: var(--font-manrope), -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: var(--font-ibm-plex-mono), monospace;
+
+  --color-ivory: var(--signova-canvas);
+  --color-surface: var(--signova-surface);
+  --color-ink: var(--signova-ink);
+  --color-ink-secondary: var(--signova-ink-secondary);
+  --color-stone: var(--signova-muted-accessible);
+  --color-border-soft: var(--signova-border);
+  --color-control-border: var(--signova-control-border);
+
+  --color-lime: var(--signova-communicate);
+  --color-peach: var(--signova-coach);
+  --color-lavender: var(--signova-lens);
+  --color-sky: var(--signova-community);
+
+  --color-success: var(--signova-success);
+  --color-warning: var(--signova-warning);
+  --color-error: var(--signova-error);
+}
+
+@layer base {
+  html {
+    background-color: var(--signova-canvas);
+    color: var(--signova-ink);
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background-color: var(--signova-canvas);
+    color: var(--signova-ink);
+    font-family: var(--font-sans);
+    overflow-x: hidden;
+  }
+
+  a[href],
+  button:not(:disabled),
+  summary,
+  select:not(:disabled),
+  label[for],
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"]:not([aria-disabled="true"]),
+  [role="switch"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  :disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--signova-focus);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

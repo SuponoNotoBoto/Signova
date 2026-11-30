@@ -1,0 +1,50 @@
+{
+  "version": "v0.1.0-wl-bisindo",
+  "exported_at": "2026-11-28T03:53:31.145444+00:00",
+  "sequence_length": 30,
+  "feature_dim": 126,
+  "preprocessing_version": "canonical_126_wrist_palm_v1",
+  "labels": [
+    "AIR",
+    "APA",
+    "BAGAIMANA",
+    "BELAJAR",
+    "BERANGKAT",
+    "CARI",
+    "DATANG",
+    "DENGAR",
+    "DI MANA",
+    "HARI",
+    "HIJAU",
+    "HITAM",
+    "INGAT",
+    "KAPAN",
+    "KELUARGA",
+    "KUNING",
+    "LAGI",
+    "MAAF",
+    "MAKAN",
+    "MALAM",
+    "MENGAPA",
+    "MERAH",
+    "MOTOR",
+    "RUMAH",
+    "SAYA",
+    "SELAMAT PAGI",
+    "SIANG",
+    "SIAPA",
+    "SORE",
+    "TEMAN",
+    "TERIMA KASIH",
+    "TULI"
+  ],
+  "regional_coverage": [
+    "Banten"
+  ],
+  "thresholds": {
+    "high": 0.75,
+    "verify": 0.5,
+    "low": 0.3
+  },
+  "limitation_notice": "Model dilatih pada 32 kosakata WL-BISINDO (5 penutur varian Banten). Tidak mewakili seluruh variasi BISINDO Indonesia; semua kalimat tetap membutuhkan konfirmasi pengguna."
+}
