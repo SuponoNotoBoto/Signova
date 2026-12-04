@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import React, { useEffect, useId, useMemo, useState } from 'react';
 import {
   AlertCircle,
@@ -9,7 +8,6 @@ import {
   CheckCircle2,
   Columns2,
   Flag,
-  GraduationCap,
   Loader2,
   RotateCcw,
   Search,
@@ -23,9 +21,11 @@ import {
 } from '@/algorithms/recursive-traversal';
 import { CameraWorkspace, type CameraSystemState } from '@/components/shared/CameraWorkspace';
 import { VerifiedReferencePlayer } from '@/components/shared/VerifiedReferencePlayer';
+import { VoiceInputButton } from '@/components/shared/VoiceInputButton';
 import { useSignova } from '@/context/SignovaContext';
 import { REGION_FILTERS } from '@/data/fallbackData';
 import { useBrowserSignInference } from '@/hooks/useBrowserSignInference';
+import { useIndonesianSpeechToText } from '@/hooks/useIndonesianSpeechToText';
 import { getSignReferenceImage, normalizeGlossForModel } from '@/lib/sign-images';
 import type { VocabularyEntry } from '@/types/signova';
 
@@ -62,6 +62,9 @@ export const LensFeature: React.FC<{
   ]);
 
   const [searchQuery, setSearchQuery] = useState('');
+  const searchSpeech = useIndonesianSpeechToText((transcript) => {
+    setSearchQuery(transcript);
+  });
   const [selectedCategoryId, setSelectedCategoryId] = useState('ALL');
   const [selectedRegion, setSelectedRegion] = useState('Semua Wilayah');
   const [selectedLetter, setSelectedLetter] = useState('ALL');
@@ -221,20 +224,33 @@ export const LensFeature: React.FC<{
               <label htmlFor={searchInputId} className="block text-xs font-semibold mb-1">
                 Cari Kosakata atau Arti
               </label>
-              <div className="relative">
-                <Search
-                  className="w-4 h-4 text-[#595955] absolute left-3 top-1/2 -translate-y-1/2"
-                  aria-hidden="true"
-                />
-                <input
-                  id={searchInputId}
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Contoh: terima kasih, dokter, belajar..."
-                  className="w-full pl-9 pr-3 py-2 min-h-[40px] rounded-xl bg-[#F8F7F4] border border-[#858580] text-sm"
+              <div className="flex items-center gap-2">
+                <div className="relative flex-1">
+                  <Search
+                    className="w-4 h-4 text-[#595955] absolute left-3 top-1/2 -translate-y-1/2"
+                    aria-hidden="true"
+                  />
+                  <input
+                    id={searchInputId}
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Contoh: terima kasih, dokter, belajar..."
+                    className="w-full pl-9 pr-3 py-2 min-h-[40px] rounded-xl bg-[#F8F7F4] border border-[#858580] text-sm"
+                  />
+                </div>
+                <VoiceInputButton
+                  compact
+                  isListening={searchSpeech.isListening}
+                  onClick={searchSpeech.toggleListening}
+                  label="Suara"
                 />
               </div>
+              {searchSpeech.statusNote && (
+                <p role="status" className="text-[11px] text-[#595955] mt-1">
+                  {searchSpeech.statusNote}
+                </p>
+              )}
             </div>
 
             <div className="md:col-span-3">
@@ -412,6 +428,15 @@ export const LensFeature: React.FC<{
               onSystemStateChange={setCameraState}
               demoModeEnabled={demoVisualMode}
               onToggleDemoMode={setDemoVisualMode}
+              detectedOverlay={
+                liveVisualCandidates && liveVisualCandidates[0]
+                  ? {
+                      gloss: liveVisualCandidates[0].item.gloss,
+                      confidence: liveVisualCandidates[0].similarity,
+                      subtitle: 'Kandidat Teratas',
+                    }
+                  : null
+              }
               onCapturedLandmarks={(seq, stats) => {
                 if (stats.missingRatio > 0.65) {
                   setCameraState('no_hand');
@@ -505,7 +530,7 @@ export const LensFeature: React.FC<{
                 <div className="font-semibold text-[#B91C1C]">Isyarat belum dikenali.</div>
                 <p className="text-[#343432]">
                   Variasi isyarat ini mungkin belum tersedia dalam cakupan model saat ini. Silakan
-                  gunakan pencarian kata atau ajukan referensi melalui Community.
+                  gunakan pencarian kata di kamus untuk menemukan isyarat terkait.
                 </p>
                 <button
                   type="button"
@@ -593,13 +618,6 @@ export const LensFeature: React.FC<{
                 />
                 {bookmarks.includes(activeEntry.id) ? 'Tersimpan' : 'Simpan Markah'}
               </button>
-              <Link
-                href={`/coach?vocab=${activeEntry.id}`}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#141414] text-white text-xs font-medium"
-              >
-                <GraduationCap className="w-3.5 h-3.5" aria-hidden="true" />
-                Latih di Coach
-              </Link>
               <button
                 type="button"
                 onClick={() => {
@@ -669,6 +687,15 @@ export const LensFeature: React.FC<{
                   onToggleCapture={setPracticeCameraCapturing}
                   systemState={practiceCameraState}
                   onSystemStateChange={setPracticeCameraState}
+                  detectedOverlay={
+                    practiceMatchFeedback?.topPrediction
+                      ? {
+                          gloss: practiceMatchFeedback.topPrediction,
+                          confidence: practiceMatchFeedback.score,
+                          subtitle: practiceMatchFeedback.matched ? 'Gerakan Cocok' : 'Terdeteksi',
+                        }
+                      : null
+                  }
                   onLiveSlidingWindow={(seq, stats) => {
                     if (stats.missingRatio > 0.85) {
                       setPracticeCameraState('no_hand');

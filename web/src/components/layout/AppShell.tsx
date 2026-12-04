@@ -6,16 +6,13 @@ import React, { useEffect, useState } from 'react';
 import {
   BookOpen,
   CheckSquare,
-  GraduationCap,
   HelpCircle,
   LayoutGrid,
   LogOut,
   Menu,
   MessageSquare,
   Settings,
-  ShieldAlert,
   Sliders,
-  Users,
   X,
 } from 'lucide-react';
 import { useSignova } from '@/context/SignovaContext';
@@ -44,22 +41,10 @@ const PRIMARY_NAV: NavItem[] = [
     activeBg: 'bg-[#E5EAAE] text-[#141414]',
   },
   {
-    href: '/coach',
-    label: 'Coach',
-    icon: GraduationCap,
-    activeBg: 'bg-[#F6D8BE] text-[#141414]',
-  },
-  {
     href: '/lens',
     label: 'Lens',
     icon: BookOpen,
     activeBg: 'bg-[#DCD3F4] text-[#141414]',
-  },
-  {
-    href: '/community',
-    label: 'Community',
-    icon: Users,
-    activeBg: 'bg-[#D6E5F5] text-[#141414]',
   },
 ];
 
@@ -83,10 +68,8 @@ const MANAGEMENT_NAV: NavItem[] = [
 export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, signOut, setPrototypeRolePreview } = useSignova();
+  const { user, signOut } = useSignova();
   const [mobileOpen, setMobileOpen] = useState(false);
-
-  const showPrototypeControls = process.env.NEXT_PUBLIC_ENABLE_PROTOTYPE_CONTROLS === 'true';
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -202,30 +185,6 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       </div>
 
       <div className="space-y-3 pt-4 border-t border-[#E7E5E0]">
-        {showPrototypeControls && (
-          <div className="p-2.5 rounded-xl bg-[#F8F7F4] border border-[#E7E5E0]">
-            <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase text-[#595955] mb-1">
-              <ShieldAlert className="w-3 h-3" aria-hidden="true" />
-              <span>Simulasi Peran (Dev)</span>
-            </div>
-            <label htmlFor="role-dev-switcher" className="text-[11px] text-[#343432] block mb-1">
-              Peran pratinjau:
-            </label>
-            <select
-              id="role-dev-switcher"
-              value={user.role}
-              onChange={(e) => setPrototypeRolePreview(e.target.value as UserRole)}
-              className="w-full text-xs bg-white border border-[#858580] rounded-lg px-2 py-1.5 text-[#141414] font-medium"
-            >
-              {(Object.keys(ROLE_LABELS) as UserRole[]).map((r) => (
-                <option key={r} value={r}>
-                  {ROLE_LABELS[r]}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-
         <div className="px-2 py-1.5 flex items-center justify-between gap-2">
           <div className="min-w-0">
             <div className="text-xs font-semibold text-[#141414] truncate">{user.name}</div>

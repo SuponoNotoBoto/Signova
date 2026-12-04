@@ -8,13 +8,11 @@ import {
   BookOpen,
   Check,
   CheckCircle2,
-  GraduationCap,
   Menu,
   MessageSquare,
   Play,
   Search,
   Shield,
-  Users,
   Volume2,
   X,
 } from 'lucide-react';
@@ -281,23 +279,6 @@ export const LandingPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="hidden md:block absolute right-0 lg:right-6 xl:right-12 top-4 lg:top-10 z-20 w-[198px] lg:w-[232px] bg-white border border-[#E7E5E0] rounded-2xl p-3 lg:p-4 shadow-[0_14px_34px_rgba(20,20,20,0.06)] rotate-2">
-                <div className="flex items-center gap-2 mb-2">
-                  <span className="w-7 h-7 rounded-lg bg-[#F6D8BE] text-[#141414] inline-flex items-center justify-center">
-                    <GraduationCap className="w-4 h-4" aria-hidden="true" />
-                  </span>
-                  <span className="text-[10.5px] font-mono uppercase tracking-wider text-[#595955]">
-                    Signova Coach
-                  </span>
-                </div>
-                <div className="text-[13px] lg:text-[14px] font-semibold text-[#141414] leading-snug">
-                  Latihan interaktif
-                </div>
-                <p className="text-[11px] lg:text-[12px] text-[#595955] mt-1 leading-relaxed">
-                  Perhatikan orientasi dan arah gerakan melalui perbandingan video referensi.
-                </p>
-              </div>
-
               <div className="relative z-10 w-[280px] sm:w-[350px] md:w-[390px] lg:w-[465px] mx-auto select-none pointer-events-none">
                 <img
                   src="/images/hero-portrait.png"
@@ -360,7 +341,7 @@ export const LandingPage: React.FC = () => {
                   <Search className="w-3.5 h-3.5" aria-hidden="true" />
                 </span>
                 <div>
-                  <div className="text-xs font-semibold">Cari melalui isyarat dan latihan Coach</div>
+                  <div className="text-xs font-semibold">Cari arti isyarat di Signova Lens</div>
                   <div className="text-[11px] text-[#595955]">Referensi video BISINDO terstruktur</div>
                 </div>
               </div>
@@ -527,69 +508,6 @@ export const LandingPage: React.FC = () => {
 
         <section className="py-20 lg:py-28 border-b border-[#E7E5E0]">
           <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-            <div className="lg:col-span-5">
-              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F6D8BE] text-[#141414] text-xs font-semibold">
-                Signova Coach
-              </span>
-              <h2 className="font-serif text-[36px] sm:text-[48px] lg:text-[54px] leading-[1.06] mt-4">
-                Belajar melalui gerakan,{' '}
-                <span className="italic">berkembang melalui latihan.</span>
-              </h2>
-              <p className="mt-5 text-[15px] leading-[1.7] text-[#343432]">
-                Bandingkan gerakan Anda berdampingan dengan video referensi terverifikasi. Dapatkan
-                catatan umpan balik yang ringkas mengenai bentuk tangan, orientasi, serta urutan
-                gerakan, disertai jadwal pengulangan berjarak (spaced repetition) yang adaptif.
-              </p>
-              <Link
-                href="/coach"
-                className="mt-7 inline-flex items-center gap-2 px-5 py-2.5 min-h-[44px] rounded-full bg-[#141414] text-white text-sm font-medium hover:bg-[#2A2A28] transition"
-              >
-                Mulai Latihan di Coach
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
-              </Link>
-            </div>
-
-            <div className="lg:col-span-7 bg-white border border-[#E7E5E0] rounded-2xl p-5 sm:p-6">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="rounded-xl bg-[#191A1C] text-[#F8F7F4] p-4 flex flex-col justify-between min-h-[190px]">
-                  <span className="text-[11px] font-mono text-[#F6D8BE]">VIDEO REFERENSI</span>
-                  <div>
-                    <div className="text-lg font-semibold">Isyarat: BELAJAR</div>
-                    <p className="text-xs text-[#C5C2B8] mt-1">
-                      Tahap 2/3: Tangan dominan bergerak dari telapak bawah menuju dahi.
-                    </p>
-                  </div>
-                  <span className="text-[11px] text-[#ECFDF5]">Terverifikasi Manusia</span>
-                </div>
-
-                <div className="rounded-xl bg-[#242527] text-[#F8F7F4] p-4 flex flex-col justify-between min-h-[190px]">
-                  <span className="text-[11px] font-mono text-[#E7E5E0]">KAMERA LATIHAN ANDA</span>
-                  <div className="border border-dashed border-white/25 rounded-lg p-3 text-xs text-[#E7E5E0]">
-                    Panduan perbandingan visual berdampingan secara langsung.
-                  </div>
-                  <span className="text-[11px] text-[#C5C2B8]">Tanpa skor arbitrer yang menghakimi</span>
-                </div>
-              </div>
-
-              <div className="mt-4 p-4 rounded-xl bg-[#F8F7F4] border border-[#E7E5E0] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                  <div className="text-xs font-semibold text-[#141414]">
-                    Umpan Balik Gerakan Terstruktur
-                  </div>
-                  <p className="text-xs text-[#595955] mt-0.5">
-                    &ldquo;Perhatikan kembali orientasi telapak tangan pada video referensi sebelum menyentuh area dahi.&rdquo;
-                  </p>
-                </div>
-                <span className="px-3 py-1 rounded-full bg-[#F6D8BE] text-[#141414] text-xs font-medium shrink-0">
-                  Rekomendasi: Ulang Hari Ini
-                </span>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section className="py-20 lg:py-28 border-b border-[#E7E5E0]">
-          <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
             <div className="lg:col-span-7 order-2 lg:order-1 bg-white border border-[#E7E5E0] rounded-2xl p-5 sm:p-6">
               <div className="flex items-center justify-between pb-4 border-b border-[#E7E5E0]">
                 <div className="flex items-center gap-2">
@@ -665,70 +583,6 @@ export const LandingPage: React.FC = () => {
                 Jelajahi Signova Lens
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </Link>
-            </div>
-          </div>
-        </section>
-
-        <section className="py-20 lg:py-28 border-b border-[#E7E5E0]">
-          <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-            <div className="lg:col-span-5">
-              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#D6E5F5] text-[#141414] text-xs font-semibold">
-                Signova Community
-              </span>
-              <h2 className="font-serif text-[36px] sm:text-[48px] lg:text-[54px] leading-[1.06] mt-4">
-                Bahasa tumbuh{' '}
-                <span className="italic">bersama komunitas.</span>
-              </h2>
-              <p className="mt-5 text-[15px] leading-[1.7] text-[#343432]">
-                Keragaman kosakata dan variasi daerah BISINDO di seluruh Indonesia didokumentasikan
-                secara kolaboratif. Asisten Kualitas Dataset AI memeriksa kelayakan teknis video,
-                sementara keputusan linguistik tetap berada di tangan validator manusia.
-              </p>
-              <Link
-                href="/community"
-                className="mt-7 inline-flex items-center gap-2 px-5 py-2.5 min-h-[44px] rounded-full bg-[#141414] text-white text-sm font-medium hover:bg-[#2A2A28] transition"
-              >
-                Lihat Ruang Kontribusi
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
-              </Link>
-            </div>
-
-            <div className="lg:col-span-7 bg-white border border-[#E7E5E0] rounded-2xl p-5 sm:p-6">
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-[#E7E5E0]">
-                <div className="flex items-center gap-2">
-                  <Users className="w-4 h-4 text-[#141414]" aria-hidden="true" />
-                  <span className="text-sm font-semibold">
-                    Alur Pemeriksaan Teknis & Validasi Manusia
-                  </span>
-                </div>
-                <span className="px-2.5 py-0.5 rounded-full bg-[#D6E5F5] text-xs font-medium text-[#141414]">
-                  Persetujuan Terpisah
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
-                <div className="p-3.5 rounded-xl bg-[#F8F7F4] border border-[#E7E5E0]">
-                  <div className="text-[11px] font-mono text-[#595955]">TAHAP 01</div>
-                  <div className="text-sm font-semibold mt-1">Pemeriksaan Teknis Video</div>
-                  <p className="text-xs text-[#595955] mt-1">
-                    Resolusi, pencahayaan, ketajaman, dan keterbacaan landmark tangan.
-                  </p>
-                </div>
-                <div className="p-3.5 rounded-xl bg-[#F8F7F4] border border-[#E7E5E0]">
-                  <div className="text-[11px] font-mono text-[#595955]">TAHAP 02</div>
-                  <div className="text-sm font-semibold mt-1">Kendali Lisensi & Izin</div>
-                  <p className="text-xs text-[#595955] mt-1">
-                    Izin publikasi kamus dipisahkan tegas dari izin dataset pelatihan AI.
-                  </p>
-                </div>
-                <div className="p-3.5 rounded-xl bg-[#F8F7F4] border border-[#E7E5E0]">
-                  <div className="text-[11px] font-mono text-[#595955]">TAHAP 03</div>
-                  <div className="text-sm font-semibold mt-1">Validasi Linguistik</div>
-                  <p className="text-xs text-[#595955] mt-1">
-                    Ditinjau validator bahasa tanpa menolak variasi daerah yang belum dikenal model.
-                  </p>
-                </div>
-              </div>
             </div>
           </div>
         </section>
@@ -887,18 +741,8 @@ export const LandingPage: React.FC = () => {
                   </Link>
                 </li>
                 <li>
-                  <Link href="/coach" className="hover:text-[#141414]">
-                    Coach
-                  </Link>
-                </li>
-                <li>
                   <Link href="/lens" className="hover:text-[#141414]">
                     Lens
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/community" className="hover:text-[#141414]">
-                    Community
                   </Link>
                 </li>
               </ul>

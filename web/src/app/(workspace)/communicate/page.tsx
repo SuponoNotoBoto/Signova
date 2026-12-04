@@ -13,7 +13,6 @@ export default async function CommunicatePage({
   searchParams: Promise<{ tab?: string }>;
 }) {
   const params = await searchParams;
-  const initialTab =
-    params.tab === 'room' || params.tab === 'modes' ? params.tab : 'translator';
+  const initialTab = params.tab === 'room' ? 'room' : 'translator';
   return <CommunicateFeature initialTab={initialTab} />;
 }
