@@ -8,8 +8,6 @@ import {
   CheckCircle2,
   Copy,
   Edit3,
-  Mic,
-  MicOff,
   MoveLeft,
   MoveRight,
   Plus,
@@ -26,22 +24,21 @@ import {
 } from 'lucide-react';
 import { resolveModelAvailability } from '@/ai/sign-classifier';
 import { useBrowserSignInference } from '@/hooks/useBrowserSignInference';
+import { useIndonesianSpeechToText } from '@/hooks/useIndonesianSpeechToText';
 import { speakIndonesian } from '@/lib/indonesian-speech';
 import {
   buildNaturalIndonesianSuggestion,
   rankCandidatesWithContext,
 } from '@/algorithms/context-ranking';
 import { CameraWorkspace, type CameraSystemState } from '@/components/shared/CameraWorkspace';
-import { VerifiedReferencePlayer } from '@/components/shared/VerifiedReferencePlayer';
+import { VoiceInputButton } from '@/components/shared/VoiceInputButton';
 import { useSignova } from '@/context/SignovaContext';
 import { createClient } from '@/lib/supabase/client';
 import { SentenceTokenLinkedList, type SentenceToken } from '@/structures/linked-list';
 import { ProcessingQueue } from '@/structures/queue';
 import { HistoryStack } from '@/structures/stack';
-import type { VocabularyEntry } from '@/types/signova';
 
 type ConfidenceLevel = 'high' | 'verify' | 'low' | 'unknown';
-type TwoWayMode = 'sign-to-text' | 'sign-to-speech' | 'speech-to-text' | 'text-to-sign' | 'manual-text';
 
 interface ConversationMessage {
   id: string;
@@ -103,7 +100,7 @@ const DEMO_CAPTURE_PRESETS: Array<{
   },
 ];
 
-export const CommunicateFeature: React.FC<{ initialTab?: 'translator' | 'modes' | 'room' }> = ({
+export const CommunicateFeature: React.FC<{ initialTab?: 'translator' | 'room' }> = ({
   initialTab = 'translator',
 }) => {
   const supabase = useMemo(() => createClient(), []);
@@ -128,11 +125,8 @@ export const CommunicateFeature: React.FC<{ initialTab?: 'translator' | 'modes' 
   const manualFallbackId = useId();
   const roomJoinCodeId = useId();
   const roomMsgInputId = useId();
-  const refQueryId = useId();
-  const speechEditId = useId();
-  const manualBoardId = useId();
 
-  const [tab, setTab] = useState<'translator' | 'modes' | 'room'>(initialTab);
+  const [tab, setTab] = useState<'translator' | 'room'>(initialTab);
   const [demoModeEnabled, setDemoModeEnabled] = useState(false);
   const [isCapturing, setIsCapturing] = useState(false);
   const [cameraState, setCameraState] = useState<CameraSystemState>(
@@ -290,109 +284,15 @@ export const CommunicateFeature: React.FC<{ initialTab?: 'translator' | 'modes' 
     }
   };
 
-  // Two-Way Mode State
-  const [twoWayMode, setTwoWayMode] = useState<TwoWayMode>('speech-to-text');
-  const [isListeningMic, setIsListeningMic] = useState(false);
-  const [speechTranscript, setSpeechTranscript] = useState('');
-  const [speechConfirmed, setSpeechConfirmed] = useState(false);
-  const [micStatusNote, setMicStatusNote] = useState<string | null>(null);
-  const [referenceQueryText, setReferenceQueryText] = useState('Saya ingin belajar terima kasih');
-  const [manualDisplayBoard, setManualDisplayBoard] = useState('');
-  const [manualBoardConfirmed, setManualBoardConfirmed] = useState(false);
-
-  const toggleMicrophoneSpeechToText = () => {
-    setMicStatusNote(null);
-    const SpeechRec =
-      typeof window !== 'undefined'
-        ? (
-            window as unknown as {
-              SpeechRecognition?: new () => {
-                lang: string;
-                interimResults: boolean;
-                onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void;
-                onerror: () => void;
-                onend: () => void;
-                start: () => void;
-              };
-              webkitSpeechRecognition?: new () => {
-                lang: string;
-                interimResults: boolean;
-                onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void;
-                onerror: () => void;
-                onend: () => void;
-                start: () => void;
-              };
-            }
-          ).SpeechRecognition ||
-          (
-            window as unknown as {
-              webkitSpeechRecognition?: new () => {
-                lang: string;
-                interimResults: boolean;
-                onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void;
-                onerror: () => void;
-                onend: () => void;
-                start: () => void;
-              };
-            }
-          ).webkitSpeechRecognition
-        : undefined;
-
-    if (!SpeechRec) {
-      setMicStatusNote(
-        'Pengenalan suara Web Speech API tidak didukung pada peramban ini. Gunakan kolom teks di bawah.'
-      );
-      return;
-    }
-
-    if (isListeningMic) {
-      setIsListeningMic(false);
-      return;
-    }
-
-    try {
-      const rec = new SpeechRec();
-      rec.lang = 'id-ID';
-      rec.interimResults = false;
-      setIsListeningMic(true);
-      setSpeechConfirmed(false);
-      rec.onresult = (event) => {
-        const transcript = event.results[0]?.[0]?.transcript || '';
-        if (transcript) {
-          setSpeechTranscript(transcript);
-          setMicStatusNote('Transkripsi suara diterima. Periksa sebelum menampilkannya ke lawan bicara.');
-        }
-        setIsListeningMic(false);
-      };
-      rec.onerror = () => {
-        setIsListeningMic(false);
-        setMicStatusNote('Mikrofon tidak terjangkau atau izin ditolak. Silakan gunakan input teks.');
-      };
-      rec.onend = () => setIsListeningMic(false);
-      rec.start();
-    } catch {
-      setIsListeningMic(false);
-      setMicStatusNote('Gagal memulai mikrofon. Gunakan input teks sebagai alternatif.');
-    }
-  };
-
-  const matchedReferenceVocab = useMemo(() => {
-    const words = referenceQueryText
-      .toUpperCase()
-      .split(/\s+/)
-      .filter(Boolean);
-    const matches: VocabularyEntry[] = [];
-    for (const v of vocabulary) {
-      const vWords = v.gloss.split(' ');
-      if (
-        words.some((w) => vWords.includes(w)) ||
-        referenceQueryText.toUpperCase().includes(v.gloss)
-      ) {
-        matches.push(v);
-      }
-    }
-    return matches;
-  }, [referenceQueryText, vocabulary]);
+  // Speech-to-Text for Smart Sentence Builder & Conversation Room
+  const [roomInputModality, setRoomInputModality] = useState<'Teks Manual' | 'Suara ke Teks'>('Teks Manual');
+  const builderSpeech = useIndonesianSpeechToText((transcript) => {
+    setFinalMessageOverride((prev) => {
+      const base = (prev ?? aiSuggestion).trim();
+      return base ? `${base} ${transcript}` : transcript;
+    });
+    setIsMessageConfirmed(false);
+  });
 
   // Realtime Conversation Room State
   const [roomMode, setRoomMode] = useState<'hub' | 'create' | 'join' | 'single' | 'dual'>('hub');
@@ -405,6 +305,10 @@ export const CommunicateFeature: React.FC<{ initialTab?: 'translator' | 'modes' 
   const [roomHistoryConsent, setRoomHistoryConsent] = useState(false);
   const [roomEnded, setRoomEnded] = useState(false);
   const [roomInputText, setRoomInputText] = useState('');
+  const roomSpeech = useIndonesianSpeechToText((transcript) => {
+    setRoomInputText((prev) => (prev.trim() ? `${prev.trim()} ${transcript}` : transcript));
+    setRoomInputModality('Suara ke Teks');
+  });
   const [singleDeviceTurn, setSingleDeviceTurn] = useState<'signer' | 'listener'>('signer');
   const messageQueueRef = useRef(new ProcessingQueue<ConversationMessage>());
   const [messages, setMessages] = useState<ConversationMessage[]>([]);
@@ -796,7 +700,6 @@ export const CommunicateFeature: React.FC<{ initialTab?: 'translator' | 'modes' 
           {(
             [
               { id: 'translator', label: 'Penerjemah Langsung' },
-              { id: 'modes', label: '5 Mode Dua Arah' },
               { id: 'room', label: 'Ruang Percakapan' },
             ] as const
           ).map((t) => (
@@ -833,6 +736,18 @@ export const CommunicateFeature: React.FC<{ initialTab?: 'translator' | 'modes' 
               onCapturedLandmarks={handleLandmarkResult}
               onLiveSlidingWindow={handleLandmarkResult}
               onHandPresenceChange={handleHandPresenceChange}
+              detectedOverlay={
+                canShowCandidates &&
+                effectiveCameraState === 'ready' &&
+                topCandidate &&
+                topCandidate.adjustedScore >= 0.25
+                  ? {
+                      gloss: topCandidate.gloss,
+                      confidence: topCandidate.adjustedScore,
+                      subtitle: 'Isyarat Terdeteksi',
+                    }
+                  : null
+              }
             />
 
             <div className="bg-white border border-[#E7E5E0] rounded-2xl p-4 sm:p-5 space-y-3">
@@ -993,37 +908,54 @@ export const CommunicateFeature: React.FC<{ initialTab?: 'translator' | 'modes' 
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
-                    void enqueueAndSendRoomMessage(roomInputText, 'Teks Manual');
+                    void enqueueAndSendRoomMessage(roomInputText, roomInputModality);
+                    setRoomInputModality('Teks Manual');
                   }}
-                  className="flex flex-wrap gap-2 pt-3 border-t border-[#E7E5E0]"
+                  className="space-y-2 pt-3 border-t border-[#E7E5E0]"
                 >
-                  <label htmlFor={roomMsgInputId} className="sr-only">
-                    Tulis pesan percakapan
-                  </label>
-                  <input
-                    id={roomMsgInputId}
-                    type="text"
-                    value={roomInputText}
-                    onChange={(e) => setRoomInputText(e.target.value)}
-                    placeholder="Tulis pesan untuk dikirim ke linimasa percakapan..."
-                    className="flex-1 min-w-[160px] px-3 py-2 min-h-[38px] rounded-xl bg-[#F8F7F4] border border-[#858580] text-xs sm:text-sm"
-                  />
-                  {finalMessage.trim() && (
+                  <div className="flex flex-wrap gap-2">
+                    <label htmlFor={roomMsgInputId} className="sr-only">
+                      Tulis pesan percakapan
+                    </label>
+                    <input
+                      id={roomMsgInputId}
+                      type="text"
+                      value={roomInputText}
+                      onChange={(e) => {
+                        setRoomInputText(e.target.value);
+                        setRoomInputModality('Teks Manual');
+                      }}
+                      placeholder="Tulis pesan atau dikte lewat suara..."
+                      className="flex-1 min-w-[160px] px-3 py-2 min-h-[38px] rounded-xl bg-[#F8F7F4] border border-[#858580] text-xs sm:text-sm"
+                    />
+                    <VoiceInputButton
+                      compact
+                      isListening={roomSpeech.isListening}
+                      onClick={roomSpeech.toggleListening}
+                      label="Suara ke Teks"
+                    />
+                    {finalMessage.trim() && (
+                      <button
+                        type="button"
+                        onClick={() => void sendSignedSentenceToRoom()}
+                        className="px-3.5 py-2 min-h-[38px] rounded-full bg-[#E5EAAE] text-[#141414] text-xs font-semibold"
+                      >
+                        Kirim Hasil Isyarat
+                      </button>
+                    )}
                     <button
-                      type="button"
-                      onClick={() => void sendSignedSentenceToRoom()}
-                      className="px-3.5 py-2 min-h-[38px] rounded-full bg-[#E5EAAE] text-[#141414] text-xs font-semibold"
+                      type="submit"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[38px] rounded-full bg-[#141414] text-white text-xs font-medium"
                     >
-                      Kirim Hasil Isyarat
+                      <Send className="w-3.5 h-3.5" aria-hidden="true" />
+                      Kirim
                     </button>
+                  </div>
+                  {roomSpeech.statusNote && (
+                    <p role="status" className="text-[11px] text-[#595955]">
+                      {roomSpeech.statusNote}
+                    </p>
                   )}
-                  <button
-                    type="submit"
-                    className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[38px] rounded-full bg-[#141414] text-white text-xs font-medium"
-                  >
-                    <Send className="w-3.5 h-3.5" aria-hidden="true" />
-                    Kirim
-                  </button>
                 </form>
               </section>
             )}
@@ -1471,6 +1403,12 @@ export const CommunicateFeature: React.FC<{ initialTab?: 'translator' | 'modes' 
                     {copiedFeedback ? 'Tersalin' : 'Salin'}
                   </button>
 
+                  <VoiceInputButton
+                    isListening={builderSpeech.isListening}
+                    onClick={builderSpeech.toggleListening}
+                    label="Suara ke Teks"
+                  />
+
                   {tab === 'room' && (roomMode === 'single' || roomMode === 'dual') && (
                     <button
                       type="button"
@@ -1484,6 +1422,12 @@ export const CommunicateFeature: React.FC<{ initialTab?: 'translator' | 'modes' 
                   )}
                 </div>
 
+                {builderSpeech.statusNote && (
+                  <p role="status" className="text-xs text-[#595955]">
+                    {builderSpeech.statusNote}
+                  </p>
+                )}
+
                 {speechNotice && (
                   <p role="status" className="text-xs text-[#16805B]">
                     {speechNotice}
@@ -1492,199 +1436,6 @@ export const CommunicateFeature: React.FC<{ initialTab?: 'translator' | 'modes' 
               </div>
             </section>
           </div>
-        </div>
-      )}
-
-      {tab === 'modes' && (
-        <div className="space-y-5">
-          <div className="flex flex-wrap gap-2">
-            {(
-              [
-                { id: 'sign-to-text', label: '1. Isyarat ke Teks' },
-                { id: 'sign-to-speech', label: '2. Isyarat ke Suara' },
-                { id: 'speech-to-text', label: '3. Suara ke Teks' },
-                { id: 'text-to-sign', label: '4. Teks ke Referensi Isyarat' },
-                { id: 'manual-text', label: '5. Input Teks Layar Penuh' },
-              ] as const
-            ).map((m) => (
-              <button
-                key={m.id}
-                type="button"
-                onClick={() => setTwoWayMode(m.id)}
-                className={`px-4 py-2 min-h-[40px] rounded-full text-xs font-medium border transition ${
-                  twoWayMode === m.id
-                    ? 'bg-[#141414] text-white border-[#141414]'
-                    : 'bg-white text-[#141414] border-[#858580]'
-                }`}
-              >
-                {m.label}
-              </button>
-            ))}
-          </div>
-
-          {(twoWayMode === 'sign-to-text' || twoWayMode === 'sign-to-speech') && (
-            <div className="bg-white border border-[#E7E5E0] rounded-2xl p-6 space-y-4">
-              <h2 className="text-base font-semibold">
-                {twoWayMode === 'sign-to-text' ? 'Isyarat ke Teks' : 'Isyarat ke Suara'}
-              </h2>
-              <p className="text-sm text-[#595955]">
-                Mode ini menggunakan kamera dan Sentence Builder pada tab Penerjemah Langsung agar
-                setiap kalimat tetap melewati tahap konfirmasi pengguna sebelum ditampilkan atau
-                dibacakan.
-              </p>
-              <button
-                type="button"
-                onClick={() => setTab('translator')}
-                className="px-4 py-2.5 rounded-full bg-[#141414] text-white text-xs font-medium"
-              >
-                Buka Penerjemah Langsung
-              </button>
-            </div>
-          )}
-
-          {twoWayMode === 'speech-to-text' && (
-            <div className="bg-white border border-[#E7E5E0] rounded-2xl p-6 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-base font-semibold">Suara ke Teks (Lawan Bicara ke Penutur Isyarat)</h2>
-                  <p className="text-xs text-[#595955]">
-                    Aktifkan mikrofon untuk transkripsi ucapan Bahasa Indonesia atau sunting teks
-                    langsung.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={toggleMicrophoneSpeechToText}
-                  className={`inline-flex items-center gap-2 px-4 py-2.5 min-h-[42px] rounded-full text-xs font-semibold ${
-                    isListeningMic ? 'bg-[#B91C1C] text-white' : 'bg-[#141414] text-white'
-                  }`}
-                >
-                  {isListeningMic ? (
-                    <>
-                      <MicOff className="w-4 h-4" aria-hidden="true" />
-                      Hentikan Mikrofon
-                    </>
-                  ) : (
-                    <>
-                      <Mic className="w-4 h-4" aria-hidden="true" />
-                      Aktifkan Mikrofon
-                    </>
-                  )}
-                </button>
-              </div>
-
-              {micStatusNote && (
-                <p role="status" className="text-xs text-[#8A5205] bg-[#F8F7F4] p-3 rounded-xl border border-[#E7E5E0]">
-                  {micStatusNote}
-                </p>
-              )}
-
-              <div>
-                <label htmlFor={speechEditId} className="block text-xs font-semibold mb-1.5">
-                  Teks Transkripsi (Dapat Disunting)
-                </label>
-                <textarea
-                  id={speechEditId}
-                  rows={3}
-                  value={speechTranscript}
-                  onChange={(e) => {
-                    setSpeechTranscript(e.target.value);
-                    setSpeechConfirmed(false);
-                  }}
-                  placeholder="Ucapkan kalimat melalui mikrofon atau ketik pesan di sini..."
-                  className="w-full p-3.5 rounded-xl bg-[#F8F7F4] border border-[#858580] text-base"
-                />
-              </div>
-
-              <button
-                type="button"
-                disabled={!speechTranscript.trim()}
-                onClick={() => setSpeechConfirmed(true)}
-                className={`px-5 py-2.5 min-h-[42px] rounded-full text-xs font-semibold disabled:opacity-45 ${
-                  speechConfirmed ? 'bg-[#16805B] text-white' : 'bg-[#141414] text-white'
-                }`}
-              >
-                {speechConfirmed ? 'Siap Dibaca Lawan Bicara' : 'Tampilkan sebagai Pesan Terkonfirmasi'}
-              </button>
-            </div>
-          )}
-
-          {twoWayMode === 'text-to-sign' && (
-            <div className="bg-white border border-[#E7E5E0] rounded-2xl p-6 space-y-5">
-              <div>
-                <h2 className="text-base font-semibold">Teks ke Referensi Isyarat Terverifikasi</h2>
-                <p className="text-xs text-[#595955] mt-1">
-                  Mengambil video referensi tervalidasi yang cocok dengan kata masukan, bukan
-                  terjemahan kalimat bebas.
-                </p>
-              </div>
-
-              <div>
-                <label htmlFor={refQueryId} className="block text-xs font-semibold mb-1.5">
-                  Masukkan Kata atau Kalimat Pendek
-                </label>
-                <input
-                  id={refQueryId}
-                  type="text"
-                  value={referenceQueryText}
-                  onChange={(e) => setReferenceQueryText(e.target.value)}
-                  className="w-full px-3.5 py-2.5 min-h-[42px] rounded-xl bg-[#F8F7F4] border border-[#858580] text-sm"
-                />
-              </div>
-
-              {matchedReferenceVocab.length === 0 ? (
-                <div className="p-4 rounded-xl bg-[#F8F7F4] border border-dashed border-[#858580] text-xs text-[#595955]">
-                  Belum ada entri kamus terverifikasi yang cocok dengan kata tersebut.
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {matchedReferenceVocab.slice(0, 4).map((entry) => (
-                    <VerifiedReferencePlayer key={entry.id} entry={entry} compact />
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {twoWayMode === 'manual-text' && (
-            <div className="bg-white border border-[#E7E5E0] rounded-2xl p-6 space-y-4">
-              <h2 className="text-base font-semibold">Papan Teks Layar Besar (Fallback Instan)</h2>
-              <div>
-                <label htmlFor={manualBoardId} className="block text-xs font-semibold mb-1.5">
-                  Ketik Pesan yang Ingin Ditampilkan
-                </label>
-                <textarea
-                  id={manualBoardId}
-                  rows={3}
-                  value={manualDisplayBoard}
-                  onChange={(e) => {
-                    setManualDisplayBoard(e.target.value);
-                    setManualBoardConfirmed(false);
-                  }}
-                  placeholder="Ketik pesan jelas untuk ditunjukkan ke lawan bicara..."
-                  className="w-full p-3.5 rounded-xl bg-[#F8F7F4] border border-[#858580] text-lg"
-                />
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  disabled={!manualDisplayBoard.trim()}
-                  onClick={() => setManualBoardConfirmed(true)}
-                  className="px-4 py-2.5 min-h-[40px] rounded-full bg-[#141414] text-white text-xs font-medium disabled:opacity-45"
-                >
-                  Konfirmasi Tampilan
-                </button>
-                <button
-                  type="button"
-                  disabled={!manualBoardConfirmed}
-                  onClick={() => speakText(manualDisplayBoard)}
-                  className="px-4 py-2.5 min-h-[40px] rounded-full border border-[#858580] text-xs font-medium disabled:opacity-45"
-                >
-                  Bacakan Suara
-                </button>
-              </div>
-            </div>
-          )}
         </div>
       )}
 

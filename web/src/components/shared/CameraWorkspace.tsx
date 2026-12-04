@@ -47,6 +47,11 @@ interface CameraWorkspaceProps {
     stats: { frameCount: number; missingRatio: number; timestampMs?: number }
   ) => void;
   onHandPresenceChange?: (handsCount: number) => void;
+  detectedOverlay?: {
+    gloss: string;
+    confidence?: number;
+    subtitle?: string;
+  } | null;
 }
 
 export const CameraWorkspace: React.FC<CameraWorkspaceProps> = ({
@@ -62,6 +67,7 @@ export const CameraWorkspace: React.FC<CameraWorkspaceProps> = ({
   onCapturedLandmarks,
   onLiveSlidingWindow,
   onHandPresenceChange,
+  detectedOverlay = null,
 }) => {
   const selectDeviceId = useId();
   const selectStateId = useId();
@@ -527,11 +533,39 @@ export const CameraWorkspace: React.FC<CameraWorkspaceProps> = ({
               </svg>
             )}
 
-            <div className="text-[11px] text-white text-center bg-black/55 rounded-lg py-1 px-2.5 self-center">
-              {showLandmarkGuide
-                ? 'Overlay panduan posisi aktif (panduan visual posisi)'
-                : helperHint}
-            </div>
+            {detectedOverlay?.gloss ? (
+              <div
+                role="status"
+                aria-live="polite"
+                className={`self-center max-w-[92%] rounded-2xl bg-[#141414]/90 backdrop-blur-md px-5 py-2.5 border-2 shadow-xl text-center ${
+                  moduleAccent === 'lavender' ? 'border-[#DCD3F4]' : 'border-[#E5EAAE]'
+                }`}
+              >
+                <div className="text-[10px] font-mono uppercase tracking-wider text-[#C5C2B8]">
+                  {detectedOverlay.subtitle || 'Isyarat Terdeteksi'}
+                </div>
+                <div className="flex items-center justify-center gap-2.5 mt-0.5">
+                  <span
+                    className={`text-2xl sm:text-3xl font-bold tracking-wide ${
+                      moduleAccent === 'lavender' ? 'text-[#DCD3F4]' : 'text-[#E5EAAE]'
+                    }`}
+                  >
+                    {detectedOverlay.gloss}
+                  </span>
+                  {typeof detectedOverlay.confidence === 'number' && (
+                    <span className="px-2 py-0.5 rounded-full bg-white/15 text-white text-xs font-mono font-semibold">
+                      {Math.round(detectedOverlay.confidence * 100)}%
+                    </span>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="text-[11px] text-white text-center bg-black/55 rounded-lg py-1 px-2.5 self-center">
+                {showLandmarkGuide
+                  ? 'Overlay panduan posisi aktif (panduan visual posisi)'
+                  : helperHint}
+              </div>
+            )}
           </div>
         )}
 

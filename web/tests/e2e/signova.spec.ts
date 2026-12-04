@@ -22,7 +22,7 @@ function trackRuntimeErrors(page: Page) {
   return { consoleErrors, pageErrors, failedHttp };
 }
 
-test('Signova desktop workflow: public pages, auth guest, communicate, lens, coach, RBAC, settings', async ({
+test('Signova desktop workflow: public pages, auth guest, communicate, lens, RBAC, settings', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -84,29 +84,17 @@ test('Signova desktop workflow: public pages, auth guest, communicate, lens, coa
   await page.getByRole('button', { name: /Konfirmasi Pesan|Pesan Dikonfirmasi/i }).first().click();
   await expect(page.getByRole('button', { name: /Pesan Dikonfirmasi/i })).toHaveCount(1);
 
-  // 5 Mode Dua Arah tabs
-  await page.getByRole('button', { name: /5 Mode Dua Arah/i }).first().click();
-  for (const label of [
-    '1. Isyarat ke Teks',
-    '2. Isyarat ke Suara',
-    '3. Suara ke Teks',
-    '4. Teks ke Referensi Isyarat',
-    '5. Input Teks Layar Penuh',
-  ]) {
-    await page.getByRole('button', { name: label, exact: true }).click();
-  }
-
   // Single-device Conversation Room
   await page.getByRole('button', { name: /Ruang Percakapan/i }).first().click();
   await page.getByRole('button', { name: /Mulai Mode 1 Perangkat/i }).first().click();
   await page
-    .locator('input[placeholder*="linimasa percakapan"]')
+    .locator('input[placeholder*="Tulis pesan"]')
     .first()
     .fill('Halo, saya butuh informasi apotek terdekat.');
   await page.getByRole('button', { name: /^Kirim$/i }).first().click();
   await expect(page.getByText('Halo, saya butuh informasi apotek terdekat.')).toBeVisible();
 
-  // 3. Dashboard, Lens, Coach, Community, RBAC Guards, Settings
+  // 3. Dashboard, Lens, RBAC Guards, Settings
   await page.goto('/ringkasan', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('h1').first()).toBeVisible();
 
@@ -115,13 +103,6 @@ test('Signova desktop workflow: public pages, auth guest, communicate, lens, coa
   await page.locator('input[placeholder*="terima kasih"]').first().fill('terima');
   await page.getByRole('button', { name: /Lihat Detail/i }).first().click();
   await page.keyboard.press('Escape');
-
-  await page.goto('/coach', { waitUntil: 'domcontentloaded' });
-  await expect(page.locator('h1').first()).toBeVisible();
-  await page.getByRole('button', { name: /Mulai|Latih|Sapaan|Lanjut/i }).first().click();
-
-  await page.goto('/community', { waitUntil: 'domcontentloaded' });
-  await expect(page.locator('h1').first()).toContainText('Kontribusi');
 
   await page.goto('/validator', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('h1, h2').first()).toContainText('Validator');
@@ -145,7 +126,7 @@ test('Signova mobile viewport (390x844) layout without horizontal overflow', asy
   await page.setViewportSize({ width: 390, height: 844 });
   const errors = trackRuntimeErrors(page);
 
-  for (const route of ['/', '/communicate', '/lens', '/coach']) {
+  for (const route of ['/', '/communicate', '/lens']) {
     const res = await page.goto(route, { waitUntil: 'domcontentloaded' });
     expect(res?.status()).toBe(200);
     await expect(page.locator('h1').first()).toBeVisible();
