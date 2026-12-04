@@ -53,6 +53,10 @@ interface ConversationMessage {
   isSelf: boolean;
 }
 
+function createClientMessageId(): string {
+  return `msg-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+}
+
 const DEMO_CAPTURE_PRESETS: Array<{
   label: string;
   candidates: Array<{ gloss: string; baseScore: number; vocabId?: string }>;
@@ -588,12 +592,12 @@ export const CommunicateFeature: React.FC<{ initialTab?: 'translator' | 'modes' 
   const enqueueAndSendRoomMessage = async (
     textToSend: string,
     modality: ConversationMessage['modality']
-  ) => {
-    if (!textToSend.trim() || roomEnded) return;
+  ): Promise<boolean> => {
+    if (!textToSend.trim() || roomEnded) return false;
     const nowTime = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
 
     const newMsg: ConversationMessage = {
-      id: `msg-${Date.now()}`,
+      id: createClientMessageId(),
       sender: roomMode === 'single' ? (singleDeviceTurn === 'signer' ? 'Penutur Isyarat' : 'Lawan Bicara') : 'Anda',
       roleLabel: roomMode === 'single' ? 'Giliran 1 Perangkat' : 'Pengirim',
       text: textToSend.trim(),
@@ -627,7 +631,7 @@ export const CommunicateFeature: React.FC<{ initialTab?: 'translator' | 'modes' 
 
       if (error) {
         setRoomError(error.message);
-        return;
+        return false;
       }
       if (inserted) {
         setMessages((prev) =>
@@ -640,6 +644,21 @@ export const CommunicateFeature: React.FC<{ initialTab?: 'translator' | 'modes' 
       setMessages((prev) => [...prev, flushed]);
     }
     setRoomInputText('');
+    return true;
+  };
+
+  const sendSignedSentenceToRoom = async () => {
+    const text = finalMessage.trim();
+    if (!text || roomEnded) return;
+    setIsMessageConfirmed(true);
+    const sent = await enqueueAndSendRoomMessage(text, 'Isyarat ke Teks');
+    if (sent) {
+      mutateTokens((list) => {
+        for (const t of list.toArray()) list.removeById(t.id);
+      });
+      setFinalMessageOverride(null);
+      setIsMessageConfirmed(false);
+    }
   };
 
   const handleLandmarkResult = (
@@ -795,7 +814,7 @@ export const CommunicateFeature: React.FC<{ initialTab?: 'translator' | 'modes' 
         </div>
       </div>
 
-      {tab === 'translator' && (
+      {(tab === 'translator' || (tab === 'room' && (roomMode === 'single' || roomMode === 'dual'))) && (
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
           <div className="xl:col-span-7 space-y-4">
             <CameraWorkspace
@@ -896,6 +915,119 @@ export const CommunicateFeature: React.FC<{ initialTab?: 'translator' | 'modes' 
           </div>
 
           <div className="xl:col-span-5 space-y-4">
+            {tab === 'room' && (roomMode === 'single' || roomMode === 'dual') && (
+              <section className="bg-white border border-[#E7E5E0] rounded-2xl p-5 space-y-4">
+                {roomError && (
+                  <div
+                    role="alert"
+                    className="p-3 rounded-xl bg-[#B91C1C]/10 border border-[#B91C1C]/40 text-xs text-[#B91C1C]"
+                  >
+                    {roomError}
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E7E5E0]">
+                  <div>
+                    <span className="text-[11px] font-mono text-[#595955]">
+                      {roomMode === 'single' ? 'RUANG 1 PERANGKAT' : `RUANG REALTIME : ${roomCode}`}
+                    </span>
+                    <h2 className="text-sm font-semibold text-[#141414]">
+                      {roomStatusNotice || 'Linimasa Percakapan Terkonfirmasi'}
+                    </h2>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {roomMode === 'single' && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSingleDeviceTurn((t) => (t === 'signer' ? 'listener' : 'signer'))
+                        }
+                        className="px-3 py-1.5 rounded-full bg-[#E5EAAE] text-[#141414] text-[11px] font-semibold"
+                      >
+                        Giliran: {singleDeviceTurn === 'signer' ? 'Penutur Isyarat' : 'Lawan Bicara'}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRoomEnded(true);
+                        setRoomMode('hub');
+                        setActiveRoomId(null);
+                      }}
+                      className="px-3 py-1.5 rounded-full border border-[#B91C1C]/40 text-[11px] font-medium text-[#B91C1C]"
+                    >
+                      Akhiri Sesi
+                    </button>
+                  </div>
+                </div>
+
+                {messages.length === 0 ? (
+                  <div className="p-4 rounded-xl bg-[#F8F7F4] border border-dashed border-[#858580] text-center text-xs text-[#595955]">
+                    Belum ada pesan terkirim dalam sesi ini. Susun isyarat lewat kamera atau ketik
+                    pesan di bawah.
+                  </div>
+                ) : (
+                  <div className="space-y-2.5 max-h-[260px] overflow-y-auto pr-1">
+                    {messages.map((m) => (
+                      <div
+                        key={m.id}
+                        className={`p-3 rounded-xl border ${
+                          m.isSelf
+                            ? 'bg-[#E5EAAE]/45 border-[#D4DBA0] ml-auto max-w-[88%]'
+                            : 'bg-[#F8F7F4] border-[#E7E5E0] mr-auto max-w-[88%]'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2 text-[10px] text-[#595955] mb-1">
+                          <span className="font-semibold text-[#141414]">{m.sender}</span>
+                          <span className="font-mono">
+                            {m.modality} : {m.timestamp}
+                          </span>
+                        </div>
+                        <p className="text-xs sm:text-sm text-[#141414]">{m.text}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void enqueueAndSendRoomMessage(roomInputText, 'Teks Manual');
+                  }}
+                  className="flex flex-wrap gap-2 pt-3 border-t border-[#E7E5E0]"
+                >
+                  <label htmlFor={roomMsgInputId} className="sr-only">
+                    Tulis pesan percakapan
+                  </label>
+                  <input
+                    id={roomMsgInputId}
+                    type="text"
+                    value={roomInputText}
+                    onChange={(e) => setRoomInputText(e.target.value)}
+                    placeholder="Tulis pesan untuk dikirim ke linimasa percakapan..."
+                    className="flex-1 min-w-[160px] px-3 py-2 min-h-[38px] rounded-xl bg-[#F8F7F4] border border-[#858580] text-xs sm:text-sm"
+                  />
+                  {finalMessage.trim() && (
+                    <button
+                      type="button"
+                      onClick={() => void sendSignedSentenceToRoom()}
+                      className="px-3.5 py-2 min-h-[38px] rounded-full bg-[#E5EAAE] text-[#141414] text-xs font-semibold"
+                    >
+                      Kirim Hasil Isyarat
+                    </button>
+                  )}
+                  <button
+                    type="submit"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[38px] rounded-full bg-[#141414] text-white text-xs font-medium"
+                  >
+                    <Send className="w-3.5 h-3.5" aria-hidden="true" />
+                    Kirim
+                  </button>
+                </form>
+              </section>
+            )}
+
             <section className="bg-white border border-[#E7E5E0] rounded-2xl p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-sm font-semibold text-[#141414]">
@@ -1338,6 +1470,18 @@ export const CommunicateFeature: React.FC<{ initialTab?: 'translator' | 'modes' 
                     <Copy className="w-3.5 h-3.5" aria-hidden="true" />
                     {copiedFeedback ? 'Tersalin' : 'Salin'}
                   </button>
+
+                  {tab === 'room' && (roomMode === 'single' || roomMode === 'dual') && (
+                    <button
+                      type="button"
+                      disabled={!finalMessage.trim()}
+                      onClick={() => void sendSignedSentenceToRoom()}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] rounded-full bg-[#E5EAAE] text-[#141414] border border-[#141414]/20 text-xs font-semibold disabled:opacity-45"
+                    >
+                      <Send className="w-3.5 h-3.5" aria-hidden="true" />
+                      Kirim ke Chat Ruang
+                    </button>
+                  )}
                 </div>
 
                 {speechNotice && (
@@ -1544,7 +1688,7 @@ export const CommunicateFeature: React.FC<{ initialTab?: 'translator' | 'modes' 
         </div>
       )}
 
-      {tab === 'room' && (
+      {tab === 'room' && roomMode === 'hub' && (
         <div className="space-y-6">
           {roomError && (
             <div
@@ -1555,8 +1699,7 @@ export const CommunicateFeature: React.FC<{ initialTab?: 'translator' | 'modes' 
             </div>
           )}
 
-          {roomMode === 'hub' && (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
               <div className="bg-white border border-[#E7E5E0] rounded-2xl p-6 flex flex-col justify-between gap-4">
                 <div>
                   <Smartphone className="w-5 h-5 text-[#141414] mb-3" aria-hidden="true" />
@@ -1628,110 +1771,6 @@ export const CommunicateFeature: React.FC<{ initialTab?: 'translator' | 'modes' 
                 </button>
               </form>
             </div>
-          )}
-
-          {(roomMode === 'single' || roomMode === 'dual') && (
-            <div className="bg-white border border-[#E7E5E0] rounded-2xl p-6 space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#E7E5E0]">
-                <div>
-                  <span className="text-xs font-mono text-[#595955]">
-                    {roomMode === 'single' ? 'RUANG 1 PERANGKAT' : `RUANG REALTIME : ${roomCode}`}
-                  </span>
-                  <h2 className="text-lg font-semibold text-[#141414]">
-                    {roomStatusNotice || 'Linimasa Percakapan Terkonfirmasi'}
-                  </h2>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  {roomMode === 'single' && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setSingleDeviceTurn((t) => (t === 'signer' ? 'listener' : 'signer'))
-                      }
-                      className="px-3.5 py-2 rounded-full bg-[#E5EAAE] text-[#141414] text-xs font-semibold"
-                    >
-                      Giliran: {singleDeviceTurn === 'signer' ? 'Penutur Isyarat' : 'Lawan Bicara'}
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setRoomEnded(true);
-                      setRoomMode('hub');
-                      setActiveRoomId(null);
-                    }}
-                    className="px-3.5 py-2 rounded-full border border-[#B91C1C]/40 text-xs font-medium text-[#B91C1C]"
-                  >
-                    Akhiri Sesi
-                  </button>
-                </div>
-              </div>
-
-              {messages.length === 0 ? (
-                <div className="p-6 rounded-xl bg-[#F8F7F4] border border-dashed border-[#858580] text-center text-xs text-[#595955]">
-                  Belum ada pesan terkirim dalam sesi ini. Kirim pesan terkonfirmasi di bawah.
-                </div>
-              ) : (
-                <div className="space-y-3 max-h-[360px] overflow-y-auto pr-1">
-                  {messages.map((m) => (
-                    <div
-                      key={m.id}
-                      className={`p-3.5 rounded-xl border ${
-                        m.isSelf
-                          ? 'bg-[#E5EAAE]/45 border-[#D4DBA0] ml-auto max-w-[85%]'
-                          : 'bg-[#F8F7F4] border-[#E7E5E0] mr-auto max-w-[85%]'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-3 text-[11px] text-[#595955] mb-1">
-                        <span className="font-semibold text-[#141414]">{m.sender}</span>
-                        <span className="font-mono">
-                          {m.modality} : {m.timestamp}
-                        </span>
-                      </div>
-                      <p className="text-sm text-[#141414]">{m.text}</p>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void enqueueAndSendRoomMessage(roomInputText, 'Teks Manual');
-                }}
-                className="flex flex-wrap gap-2 pt-3 border-t border-[#E7E5E0]"
-              >
-                <label htmlFor={roomMsgInputId} className="sr-only">
-                  Tulis pesan percakapan
-                </label>
-                <input
-                  id={roomMsgInputId}
-                  type="text"
-                  value={roomInputText}
-                  onChange={(e) => setRoomInputText(e.target.value)}
-                  placeholder="Tulis pesan untuk dikirim ke linimasa percakapan..."
-                  className="flex-1 min-w-[200px] px-3.5 py-2.5 min-h-[42px] rounded-xl bg-[#F8F7F4] border border-[#858580] text-sm"
-                />
-                {finalMessage.trim() && isMessageConfirmed && (
-                  <button
-                    type="button"
-                    onClick={() => void enqueueAndSendRoomMessage(finalMessage, 'Isyarat ke Teks')}
-                    className="px-4 py-2 min-h-[42px] rounded-full bg-[#E5EAAE] text-[#141414] text-xs font-semibold"
-                  >
-                    Kirim Hasil Isyarat
-                  </button>
-                )}
-                <button
-                  type="submit"
-                  className="inline-flex items-center gap-1.5 px-5 py-2 min-h-[42px] rounded-full bg-[#141414] text-white text-xs font-medium"
-                >
-                  <Send className="w-3.5 h-3.5" aria-hidden="true" />
-                  Kirim
-                </button>
-              </form>
-            </div>
-          )}
         </div>
       )}
     </div>
