@@ -29,7 +29,7 @@ export const PublicInfoPage: React.FC<{ active: PublicDocSlug }> = ({ active }) 
             </Link>
             <Link
               href="/communicate"
-              className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[38px] rounded-full bg-[#141414] text-white text-xs font-medium hover:bg-[#2A2A28] transition"
+              className="signova-btn-luminous inline-flex items-center gap-1.5 px-4 py-2 min-h-[38px] rounded-full bg-[#141414] text-white text-xs font-medium"
             >
               Buka Aplikasi
               <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -44,10 +44,10 @@ export const PublicInfoPage: React.FC<{ active: PublicDocSlug }> = ({ active }) 
             <Link
               key={t.id}
               href={t.href}
-              className={`px-4 py-2 min-h-[38px] inline-flex items-center rounded-full text-xs font-medium transition ${
+              className={`signova-nav-pour px-4 py-2 min-h-[38px] inline-flex items-center rounded-full text-xs font-medium ${
                 active === t.id
-                  ? 'bg-[#141414] text-white'
-                  : 'bg-white border border-[#858580] text-[#141414] hover:bg-[#F1EFEA]'
+                  ? 'signova-nav-pour-dark bg-[#141414] text-white'
+                  : 'bg-white border border-[#858580] text-[#141414]'
               }`}
             >
               {t.label}

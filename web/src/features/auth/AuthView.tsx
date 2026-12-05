@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -178,11 +178,11 @@ export const AuthView: React.FC<{ mode: AuthPageMode }> = ({ mode }) => {
         <div className="relative z-10 my-auto py-8">
           <div className="rounded-2xl overflow-hidden border border-white/15 mb-8 max-w-[380px]">
             <img
-              src="/images/auth-editorial.png"
+              src="/images/auth-illustration.jpg"
               width={900}
               height={1200}
-              alt="Interaksi manusia yang hangat dan inklusif"
-              className="w-full h-[320px] object-cover grayscale contrast-110"
+              alt="Ilustrasi tangan dengan titik pelacakan sendi dan kartu isyarat"
+              className="w-full h-[320px] object-contain bg-[#F8F7F4]"
             />
           </div>
           <h2 className="font-serif text-[38px] leading-[1.06] tracking-tight">
@@ -307,7 +307,7 @@ export const AuthView: React.FC<{ mode: AuthPageMode }> = ({ mode }) => {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-3 min-h-[44px] rounded-full bg-[#141414] text-white text-sm font-medium hover:bg-[#2A2A28] transition flex items-center justify-center gap-2 disabled:opacity-50"
+                className="signova-btn-luminous w-full py-3 min-h-[44px] rounded-full bg-[#141414] text-white text-sm font-medium flex items-center justify-center gap-2 disabled:opacity-50"
               >
                 {loading && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
                 Masuk ke Signova
@@ -467,7 +467,7 @@ export const AuthView: React.FC<{ mode: AuthPageMode }> = ({ mode }) => {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-3 min-h-[44px] rounded-full bg-[#141414] text-white text-sm font-medium hover:bg-[#2A2A28] transition flex items-center justify-center gap-2 disabled:opacity-50"
+                className="signova-btn-luminous w-full py-3 min-h-[44px] rounded-full bg-[#141414] text-white text-sm font-medium flex items-center justify-center gap-2 disabled:opacity-50"
               >
                 {loading && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
                 Buat Akun Signova
@@ -513,7 +513,7 @@ export const AuthView: React.FC<{ mode: AuthPageMode }> = ({ mode }) => {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-3 min-h-[44px] rounded-full bg-[#141414] text-white text-sm font-medium hover:bg-[#2A2A28] transition flex items-center justify-center gap-2 disabled:opacity-50"
+                className="signova-btn-luminous w-full py-3 min-h-[44px] rounded-full bg-[#141414] text-white text-sm font-medium flex items-center justify-center gap-2 disabled:opacity-50"
               >
                 {loading && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
                 Kirim Tautan Pemulihan

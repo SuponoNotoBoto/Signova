@@ -945,7 +945,7 @@ export const CommunicateFeature: React.FC<{ initialTab?: 'translator' | 'room' }
                     )}
                     <button
                       type="submit"
-                      className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[38px] rounded-full bg-[#141414] text-white text-xs font-medium"
+                      className="signova-btn-luminous inline-flex items-center gap-1.5 px-4 py-2 min-h-[38px] rounded-full bg-[#141414] text-white text-xs font-medium"
                     >
                       <Send className="w-3.5 h-3.5" aria-hidden="true" />
                       Kirim
@@ -1010,7 +1010,7 @@ export const CommunicateFeature: React.FC<{ initialTab?: 'translator' | 'room' }
                         setDemoModeEnabled(true);
                         setCameraState('ready');
                       }}
-                      className="px-3.5 py-2 min-h-[38px] rounded-full bg-[#141414] text-white text-xs font-medium"
+                      className="signova-btn-luminous px-3.5 py-2 min-h-[38px] rounded-full bg-[#141414] text-white text-xs font-medium"
                     >
                       Aktifkan Mode Demonstrasi
                     </button>
@@ -1081,7 +1081,7 @@ export const CommunicateFeature: React.FC<{ initialTab?: 'translator' | 'room' }
                         onClick={() =>
                           confirmCandidateToken(topCandidate.gloss, topCandidate.adjustedScore)
                         }
-                        className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[38px] rounded-full bg-[#141414] text-white text-xs font-medium"
+                        className="signova-btn-luminous inline-flex items-center gap-1.5 px-4 py-2 min-h-[38px] rounded-full bg-[#141414] text-white text-xs font-medium"
                       >
                         <Check className="w-3.5 h-3.5" aria-hidden="true" />
                         Tambahkan ke Kalimat
@@ -1462,7 +1462,7 @@ export const CommunicateFeature: React.FC<{ initialTab?: 'translator' | 'room' }
                 <button
                   type="button"
                   onClick={() => void handleCreateRoom('single')}
-                  className="w-full py-2.5 min-h-[42px] rounded-full bg-[#141414] text-white text-xs font-medium"
+                  className="signova-btn-luminous w-full py-2.5 min-h-[42px] rounded-full bg-[#141414] text-white text-xs font-medium"
                 >
                   Mulai Mode 1 Perangkat
                 </button>

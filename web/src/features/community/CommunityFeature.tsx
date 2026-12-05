@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import Link from 'next/link';
 import React, { useEffect, useId, useMemo, useState } from 'react';
@@ -225,7 +225,7 @@ export const CommunityFeature: React.FC = () => {
             setStep(1);
             setSubView('new-form');
           }}
-          className="inline-flex items-center gap-2 px-5 py-2.5 min-h-[42px] rounded-full bg-[#141414] text-white text-xs sm:text-sm font-medium self-start"
+          className="signova-btn-luminous inline-flex items-center gap-2 px-5 py-2.5 min-h-[42px] rounded-full bg-[#141414] text-white text-xs sm:text-sm font-medium self-start"
         >
           <Plus className="w-4 h-4" aria-hidden="true" />
           Ajukan Kontribusi Baru
@@ -278,7 +278,7 @@ export const CommunityFeature: React.FC = () => {
               </p>
               <Link
                 href="/masuk"
-                className="inline-flex items-center px-5 py-2.5 rounded-full bg-[#141414] text-white text-xs font-medium"
+                className="signova-btn-luminous inline-flex items-center px-5 py-2.5 rounded-full bg-[#141414] text-white text-xs font-medium"
               >
                 Masuk ke Akun
               </Link>
@@ -569,7 +569,7 @@ export const CommunityFeature: React.FC = () => {
                 type="button"
                 disabled={submitting}
                 onClick={() => void handleSubmitContribution()}
-                className="px-6 py-3 min-h-[44px] rounded-full bg-[#141414] text-white text-xs font-semibold disabled:opacity-50"
+                className="signova-btn-luminous px-6 py-3 min-h-[44px] rounded-full bg-[#141414] text-white text-xs font-semibold disabled:opacity-50"
               >
                 {submitting ? 'Mengirim Kontribusi...' : 'Kirim Kontribusi Sekarang'}
               </button>
@@ -589,7 +589,7 @@ export const CommunityFeature: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setStep((s) => Math.min(6, s + 1) as 1 | 2 | 3 | 4 | 5 | 6)}
-                className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-[#141414] text-white text-xs font-medium"
+                className="signova-btn-luminous inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-[#141414] text-white text-xs font-medium"
               >
                 Lanjut
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -662,7 +662,7 @@ export const CommunityFeature: React.FC = () => {
               />
               <button
                 type="submit"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#141414] text-white text-xs font-medium"
+                className="signova-btn-luminous inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#141414] text-white text-xs font-medium"
               >
                 <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
                 Kirim Ulang untuk Tinjauan

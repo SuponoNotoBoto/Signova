@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import Link from 'next/link';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -56,7 +56,7 @@ export const AdminFeature: React.FC = () => {
         </p>
         <Link
           href="/ringkasan"
-          className="inline-flex items-center px-5 py-2.5 rounded-full bg-[#141414] text-white text-xs font-medium"
+          className="signova-btn-luminous inline-flex items-center px-5 py-2.5 rounded-full bg-[#141414] text-white text-xs font-medium"
         >
           Kembali ke Ringkasan
         </Link>

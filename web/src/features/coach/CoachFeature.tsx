@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useMemo, useState } from 'react';
 import {
@@ -187,7 +187,7 @@ export const CoachFeature: React.FC<{
                     }
                     setTab('practice');
                   }}
-                  className="inline-flex items-center gap-1.5 px-5 py-2 min-h-[40px] rounded-full bg-[#141414] text-white text-xs font-medium"
+                  className="signova-btn-luminous inline-flex items-center gap-1.5 px-5 py-2 min-h-[40px] rounded-full bg-[#141414] text-white text-xs font-medium"
                 >
                   Mulai Latihan
                   <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -230,7 +230,7 @@ export const CoachFeature: React.FC<{
                       if (lesson.vocabularyIds[0]) setPracticeVocabId(lesson.vocabularyIds[0]);
                       setTab('practice');
                     }}
-                    className="px-4 py-2 rounded-full bg-[#141414] text-white text-xs font-medium"
+                    className="signova-btn-luminous px-4 py-2 rounded-full bg-[#141414] text-white text-xs font-medium"
                   >
                     Buka Ruang Latihan
                   </button>
@@ -378,7 +378,7 @@ export const CoachFeature: React.FC<{
               <button
                 type="button"
                 onClick={() => void handleCompletePractice()}
-                className="px-5 py-2.5 min-h-[40px] rounded-full bg-[#141414] text-white text-xs font-medium"
+                className="signova-btn-luminous px-5 py-2.5 min-h-[40px] rounded-full bg-[#141414] text-white text-xs font-medium"
               >
                 Catat Sesi Latihan
               </button>
@@ -433,7 +433,7 @@ export const CoachFeature: React.FC<{
                       <button
                         type="button"
                         onClick={() => void markReviewCompleted(item.id)}
-                        className="px-3 py-1.5 rounded-full bg-[#141414] text-white text-xs font-medium"
+                        className="signova-btn-luminous px-3 py-1.5 rounded-full bg-[#141414] text-white text-xs font-medium"
                       >
                         Tandai Selesai
                       </button>

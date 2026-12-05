@@ -63,7 +63,7 @@
     background-color: var(--signova-canvas);
     color: var(--signova-ink);
     font-family: var(--font-sans);
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 
   a[href],
@@ -98,5 +98,351 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* Scroll-driven animations (progressive enhancement with prefers-reduced-motion safety) */
+@media (prefers-reduced-motion: no-preference) {
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    @keyframes signova-reveal-up {
+      from {
+        opacity: 0;
+        transform: translate3d(0, 64px, 0) scale(0.94);
+      }
+      to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+      }
+    }
+
+    @keyframes signova-parallax-y {
+      from {
+        transform: translate3d(0, 0, 0);
+      }
+      to {
+        transform: translate3d(0, var(--parallax-offset, -84px), 0);
+      }
+    }
+
+    @keyframes signova-inline-slide {
+      entry 0% {
+        opacity: 0.35;
+        transform: scale(0.92);
+      }
+      entry 100%,
+      exit 0% {
+        opacity: 1;
+        transform: scale(1);
+      }
+      exit 100% {
+        opacity: 0.45;
+        transform: scale(0.94);
+      }
+    }
+
+    .signova-scroll-reveal {
+      animation: signova-reveal-up auto cubic-bezier(0.22, 1, 0.36, 1) both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 34%;
+    }
+
+    .signova-hero-stage {
+      view-timeline: --signova-hero block;
+    }
+
+    .signova-hero-parallax {
+      animation: signova-parallax-y auto linear both;
+      animation-timeline: --signova-hero;
+      animation-range: cover 55% exit 100%;
+    }
+
+    .signova-inline-card {
+      animation: signova-inline-slide auto linear both;
+      animation-timeline: view(inline);
+    }
+  }
+}
+
+/* Fallback reveal state when JS fallback is active on browsers without CSS scroll-timeline */
+.signova-scroll-fallback .signova-scroll-reveal {
+  opacity: 0;
+  transform: translate3d(0, 56px, 0) scale(0.94);
+  transition: opacity 700ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.signova-scroll-fallback .signova-scroll-reveal.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .signova-scroll-reveal,
+  .signova-hero-parallax,
+  .signova-inline-card,
+  .signova-scroll-fallback .signova-scroll-reveal {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+/* Cursor-follow spotlight button (adapted from "Get moving" reference) in Signova palette */
+.signova-btn-luminous,
+.signova-btn-luminous-light {
+  --mx: 50%;
+  --my: 50%;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  transform: translateZ(0);
+  transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 280ms ease,
+    color 240ms ease;
+}
+
+/* Spotlight that follows the cursor */
+.signova-btn-luminous::before,
+.signova-btn-luminous-light::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.signova-btn-luminous::before {
+  background:
+    radial-gradient(
+      circle 90px at var(--mx) var(--my),
+      rgba(229, 234, 174, 0.95) 0%,
+      rgba(229, 234, 174, 0.45) 42%,
+      transparent 78%
+    ),
+    radial-gradient(
+      circle 150px at var(--mx) var(--my),
+      rgba(220, 211, 244, 0.35) 0%,
+      transparent 80%
+    );
+}
+
+.signova-btn-luminous-light::before {
+  background:
+    radial-gradient(
+      circle 90px at var(--mx) var(--my),
+      rgba(229, 234, 174, 0.95) 0%,
+      rgba(220, 211, 244, 0.55) 48%,
+      transparent 80%
+    ),
+    radial-gradient(
+      circle 150px at var(--mx) var(--my),
+      rgba(246, 216, 190, 0.45) 0%,
+      transparent 80%
+    );
+}
+
+/* Click flash / ripple burst */
+.signova-btn-luminous::after,
+.signova-btn-luminous-light::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    circle 24px at var(--mx) var(--my),
+    rgba(255, 255, 255, 0.95) 0%,
+    rgba(229, 234, 174, 0.7) 55%,
+    transparent 100%
+  );
+  transform: scale(0.4);
+  transform-origin: var(--mx) var(--my);
+  transition: opacity 420ms ease, transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.signova-btn-luminous:hover {
+  box-shadow:
+    inset 0 1px 0 rgba(229, 234, 174, 0.4),
+    inset 0 -8px 16px rgba(229, 234, 174, 0.1),
+    0 12px 30px rgba(20, 20, 20, 0.24),
+    0 0 26px rgba(229, 234, 174, 0.3);
+}
+
+.signova-btn-luminous-light:hover {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 12px 28px rgba(20, 20, 20, 0.12),
+    0 0 24px rgba(220, 211, 244, 0.5);
+}
+
+.signova-btn-luminous:hover::before,
+.signova-btn-luminous-light:hover::before {
+  opacity: 1;
+}
+
+/* Press: button sinks in and the spotlight bursts brighter */
+.signova-btn-luminous:active,
+.signova-btn-luminous-light:active {
+  transform: scale(0.955);
+  transition-duration: 110ms;
+  box-shadow:
+    inset 0 2px 8px rgba(20, 20, 20, 0.18),
+    0 4px 12px rgba(20, 20, 20, 0.16),
+    0 0 34px rgba(229, 234, 174, 0.55);
+}
+
+.signova-btn-luminous:active::before,
+.signova-btn-luminous-light:active::before {
+  filter: brightness(1.18) saturate(1.1);
+}
+
+.signova-btn-luminous:active::after,
+.signova-btn-luminous-light:active::after {
+  opacity: 1;
+  transform: scale(9);
+  transition-duration: 160ms, 420ms;
+}
+
+.signova-btn-luminous svg,
+.signova-btn-luminous-light svg {
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.signova-btn-luminous:hover svg,
+.signova-btn-luminous-light:hover svg {
+  transform: translateX(3px);
+}
+
+.signova-btn-luminous:active svg,
+.signova-btn-luminous-light:active svg {
+  transform: translateX(1px) scale(0.92);
+}
+
+.signova-btn-luminous:disabled,
+.signova-btn-luminous-light:disabled {
+  transform: none;
+  box-shadow: none;
+}
+
+.signova-btn-luminous:disabled::before,
+.signova-btn-luminous:disabled::after,
+.signova-btn-luminous-light:disabled::before,
+.signova-btn-luminous-light:disabled::after {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .signova-btn-luminous:active,
+  .signova-btn-luminous-light:active {
+    transform: none;
+  }
+  .signova-btn-luminous:active::after,
+  .signova-btn-luminous-light:active::after {
+    transform: none;
+    transition: none;
+  }
+  .signova-btn-luminous:hover svg,
+  .signova-btn-luminous-light:hover svg,
+  .signova-btn-luminous:active svg,
+  .signova-btn-luminous-light:active svg {
+    transform: none;
+  }
+}
+
+/* Workspace: card hover lift + page entrance */
+.signova-app-card {
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 240ms ease;
+}
+
+.signova-app-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 16px 36px rgba(20, 20, 20, 0.08);
+  border-color: #d8d5cd;
+}
+
+.signova-app-card:active {
+  transform: translateY(-1px) scale(0.995);
+  transition-duration: 120ms;
+}
+
+@keyframes signova-page-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.signova-page-in {
+  animation: signova-page-in 480ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .signova-app-card:hover,
+  .signova-app-card:active {
+    transform: none;
+  }
+  .signova-page-in {
+    animation: none;
+  }
+}
+
+/* Top nav pill: Pour liquid fill + Tilt hover + Squish click (Signova palette only) */
+.signova-nav-pour {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transform: perspective(420px) rotateX(0deg) scale(1);
+  transition: transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    color 220ms ease,
+    box-shadow 260ms ease;
+}
+
+.signova-nav-pour::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(229, 234, 174, 0.55) 0%, #f8f7f4 32%, #f1efe9 100%);
+  transform: translateY(108%) scaleY(0.9);
+  transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.signova-nav-pour-dark::before {
+  background: linear-gradient(180deg, rgba(229, 234, 174, 0.22) 0%, #2a2a28 38%, #141414 100%);
+}
+
+.signova-nav-pour:hover {
+  transform: perspective(420px) rotateX(10deg) scale(1.02);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 4px 12px rgba(20, 20, 20, 0.06);
+}
+
+.signova-nav-pour:hover::before {
+  transform: translateY(0%) scaleY(1);
+}
+
+.signova-nav-pour:active {
+  transform: perspective(420px) scaleX(1.09) scaleY(0.86);
+  transition-duration: 95ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .signova-nav-pour,
+  .signova-nav-pour::before {
+    transform: none !important;
+    transition: none !important;
   }
 }
