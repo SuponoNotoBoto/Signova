@@ -49,6 +49,7 @@ const ANON_USER_PROFILE: UserProfile = {
   saveHistoryConsent: false,
   reducedMotion: false,
   highContrastBorders: false,
+  language: 'id',
 };
 
 interface SignovaContextValue {
@@ -401,7 +402,10 @@ export function SignovaProvider({ children }: { children: React.ReactNode }) {
           regionNameById.set(r.id, r.name);
         }
 
-        const accPref = (prefRes.data?.accessibility_preferences ?? {}) as Record<string, boolean>;
+        const accPref = (prefRes.data?.accessibility_preferences ?? {}) as Record<
+          string,
+          boolean | string
+        >;
         const commPref = (prefRes.data?.communication_preferences ?? {}) as Record<
           string,
           number | boolean
@@ -425,6 +429,7 @@ export function SignovaProvider({ children }: { children: React.ReactNode }) {
           saveHistoryConsent: Boolean(commPref.saveHistoryConsent ?? false),
           reducedMotion: Boolean(accPref.reducedMotion ?? false),
           highContrastBorders: Boolean(accPref.highContrastBorders ?? false),
+          language: accPref.language === 'en' ? 'en' : 'id',
         });
 
         setBookmarks((bookmarksRes.data ?? []).map((b) => b.vocabulary_id));
@@ -524,6 +529,7 @@ export function SignovaProvider({ children }: { children: React.ReactNode }) {
             ...prev,
             reducedMotion: Boolean(parsed.reducedMotion),
             highContrastBorders: Boolean(parsed.highContrastBorders),
+            language: parsed.language === 'en' ? 'en' : prev.language,
             defaultContext: parsed.defaultContext || prev.defaultContext,
             speechRate: parsed.speechRate ?? prev.speechRate,
           }));
@@ -573,6 +579,7 @@ export function SignovaProvider({ children }: { children: React.ReactNode }) {
           ...ANON_USER_PROFILE,
           reducedMotion: prev.reducedMotion,
           highContrastBorders: prev.highContrastBorders,
+          language: prev.language,
         }));
         setBookmarks([]);
         setPracticeHistory([]);
@@ -684,6 +691,7 @@ export function SignovaProvider({ children }: { children: React.ReactNode }) {
       ...ANON_USER_PROFILE,
       reducedMotion: prev.reducedMotion,
       highContrastBorders: prev.highContrastBorders,
+      language: prev.language,
     }));
   };
 
@@ -696,6 +704,7 @@ export function SignovaProvider({ children }: { children: React.ReactNode }) {
         JSON.stringify({
           reducedMotion: next.reducedMotion,
           highContrastBorders: next.highContrastBorders,
+          language: next.language,
           defaultContext: next.defaultContext,
           speechRate: next.speechRate,
         })
@@ -722,6 +731,7 @@ export function SignovaProvider({ children }: { children: React.ReactNode }) {
             accessibility_preferences: {
               reducedMotion: next.reducedMotion,
               highContrastBorders: next.highContrastBorders,
+              language: next.language,
             },
             communication_preferences: {
               speechRate: next.speechRate,
@@ -1102,6 +1112,33 @@ export function SignovaProvider({ children }: { children: React.ReactNode }) {
       isGuest: role === 'guest',
     }));
   };
+
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = user.language;
+    }
+  }, [user.language]);
+
+  useEffect(() => {
+    const onPointerMove = (e: PointerEvent) => {
+      const target = (e.target as HTMLElement | null)?.closest?.(
+        '.signova-btn-luminous, .signova-btn-luminous-light'
+      ) as HTMLElement | null;
+      if (!target) return;
+      const rect = target.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      target.style.setProperty('--mx', `${(((e.clientX - rect.left) / rect.width) * 100).toFixed(1)}%`);
+      target.style.setProperty('--my', `${(((e.clientY - rect.top) / rect.height) * 100).toFixed(1)}%`);
+    };
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener('pointerover', onPointerMove, { passive: true });
+    window.addEventListener('pointerdown', onPointerMove, { passive: true });
+    return () => {
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerover', onPointerMove);
+      window.removeEventListener('pointerdown', onPointerMove);
+    };
+  }, []);
 
   return (
     <SignovaContext.Provider

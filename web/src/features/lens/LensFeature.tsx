@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useEffect, useId, useMemo, useState } from 'react';
 import {
@@ -339,7 +339,7 @@ export const LensFeature: React.FC<{
                   setSelectedLetter('ALL');
                   setOnlyBookmarked(false);
                 }}
-                className="px-4 py-2 rounded-full bg-[#141414] text-white text-xs font-medium"
+                className="signova-btn-luminous px-4 py-2 rounded-full bg-[#141414] text-white text-xs font-medium"
               >
                 Atur Ulang Filter
               </button>
@@ -512,7 +512,7 @@ export const LensFeature: React.FC<{
                       setDemoVisualMode(true);
                       setCameraState('ready');
                     }}
-                    className="px-3.5 py-2 rounded-full bg-[#141414] text-white font-medium"
+                    className="signova-btn-luminous px-3.5 py-2 rounded-full bg-[#141414] text-white font-medium"
                   >
                     Aktifkan Mode Demonstrasi
                   </button>
@@ -881,7 +881,7 @@ export const LensFeature: React.FC<{
                     </button>
                     <button
                       type="submit"
-                      className="px-4 py-2 rounded-full bg-[#141414] text-white text-xs font-medium"
+                      className="signova-btn-luminous px-4 py-2 rounded-full bg-[#141414] text-white text-xs font-medium"
                     >
                       Kirim Laporan
                     </button>

@@ -30,6 +30,7 @@ export interface UserProfile {
   saveHistoryConsent: boolean;
   reducedMotion: boolean;
   highContrastBorders: boolean;
+  language: 'id' | 'en';
 }
 
 export interface SignVariant {

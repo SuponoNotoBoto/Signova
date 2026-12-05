@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, Clock, Info, Pause, Play, RotateCcw } from 'lucide-react';
@@ -147,7 +147,7 @@ const VerifiedReferencePlayerInner: React.FC<VerifiedReferencePlayerProps> = ({
             <button
               type="button"
               onClick={() => setIsPlaying((p) => !p)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-full bg-[#141414] text-white text-xs font-medium hover:bg-[#2A2A28] transition"
+              className="signova-btn-luminous inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-full bg-[#141414] text-white text-xs font-medium"
             >
               {isPlaying ? (
                 <Pause className="w-3.5 h-3.5" aria-hidden="true" />
