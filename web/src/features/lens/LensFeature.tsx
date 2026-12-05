@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useEffect, useId, useMemo, useState } from 'react';
 import {
@@ -23,6 +23,7 @@ import { CameraWorkspace, type CameraSystemState } from '@/components/shared/Cam
 import { VerifiedReferencePlayer } from '@/components/shared/VerifiedReferencePlayer';
 import { VoiceInputButton } from '@/components/shared/VoiceInputButton';
 import { useSignova } from '@/context/SignovaContext';
+import { useToast } from '@/components/shared/ToastProvider';
 import { REGION_FILTERS } from '@/data/fallbackData';
 import { useBrowserSignInference } from '@/hooks/useBrowserSignInference';
 import { useIndonesianSpeechToText } from '@/hooks/useIndonesianSpeechToText';
@@ -44,6 +45,16 @@ export const LensFeature: React.FC<{
     toggleBookmark,
     submitVocabularyReport,
   } = useSignova();
+  const toast = useToast();
+
+  const handleToggleBookmark = async (vocabId: string, title: string, currentlyBookmarked: boolean) => {
+    await toggleBookmark(vocabId);
+    if (currentlyBookmarked) {
+      toast.info('Dihapus dari markah', title);
+    } else {
+      toast.success('Disimpan ke markah', title);
+    }
+  };
 
   const searchInputId = useId();
   const catFilterId = useId();
@@ -372,7 +383,7 @@ export const LensFeature: React.FC<{
                         </span>
                         <button
                           type="button"
-                          onClick={() => void toggleBookmark(entry.id)}
+                          onClick={() => void handleToggleBookmark(entry.id, entry.title, isBookmarked)}
                           aria-label={isBookmarked ? `Hapus markah ${entry.title}` : `Simpan markah ${entry.title}`}
                           className="p-1.5 rounded-lg border border-[#E7E5E0] text-[#141414]"
                         >
@@ -609,7 +620,13 @@ export const LensFeature: React.FC<{
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
-                onClick={() => void toggleBookmark(activeEntry.id)}
+                onClick={() =>
+                  void handleToggleBookmark(
+                    activeEntry.id,
+                    activeEntry.title,
+                    bookmarks.includes(activeEntry.id)
+                  )
+                }
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#858580] bg-white text-xs font-medium"
               >
                 <Bookmark

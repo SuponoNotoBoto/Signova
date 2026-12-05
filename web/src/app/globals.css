@@ -374,16 +374,35 @@
 @keyframes signova-page-in {
   from {
     opacity: 0;
-    transform: translate3d(0, 14px, 0);
+    filter: blur(12px);
+    transform: translate3d(0, 14px, 0) scale(0.988);
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
+    filter: blur(0);
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
 .signova-page-in {
-  animation: signova-page-in 480ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: signova-page-in 620ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@keyframes signova-section-focus {
+  from {
+    opacity: 0.45;
+    filter: blur(8px);
+    transform: translate3d(0, 12px, 0) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.signova-section-focus {
+  animation: signova-section-focus 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -391,8 +410,10 @@
   .signova-app-card:active {
     transform: none;
   }
-  .signova-page-in {
+  .signova-page-in,
+  .signova-section-focus {
     animation: none;
+    filter: none;
   }
 }
 
@@ -444,5 +465,26 @@
   .signova-nav-pour::before {
     transform: none !important;
     transition: none !important;
+  }
+}
+
+@keyframes signova-toast-sweep {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(260%);
+  }
+}
+
+.signova-toast-sweep {
+  animation: signova-toast-sweep 1.25s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .signova-toast-sweep {
+    animation: none;
+    transform: translateX(0);
+    width: 100%;
   }
 }

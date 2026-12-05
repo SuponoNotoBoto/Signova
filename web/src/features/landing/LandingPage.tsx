@@ -17,7 +17,6 @@ import {
   MessageSquare,
   Play,
   Search,
-  Shield,
   Volume2,
   X,
 } from 'lucide-react';
@@ -46,9 +45,32 @@ export const LandingPage: React.FC = () => {
   const [speechStatus, setSpeechStatus] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const stepsTrackRef = useRef<HTMLDivElement>(null);
+  const lenisRef = useRef<Lenis | null>(null);
 
   const scrollStepsBy = (direction: -1 | 1) => {
     stepsTrackRef.current?.scrollBy({ left: direction * 420, behavior: 'smooth' });
+  };
+
+  const handleAnchorNav = (e: React.MouseEvent<HTMLAnchorElement>, selector: string) => {
+    e.preventDefault();
+    setMobileMenuOpen(false);
+    const target = document.querySelector<HTMLElement>(selector);
+    if (!target) return;
+
+    if (lenisRef.current) {
+      lenisRef.current.scrollTo(target, { offset: -84, duration: 1.1 });
+    } else {
+      target.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      target.classList.remove('signova-section-focus');
+      void target.offsetWidth;
+      target.classList.add('signova-section-focus');
+      window.setTimeout(() => {
+        target.classList.remove('signova-section-focus');
+      }, 700);
+    }
   };
 
   useEffect(() => {
@@ -78,6 +100,7 @@ export const LandingPage: React.FC = () => {
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
     });
+    lenisRef.current = lenis;
 
     lenis.on('scroll', ScrollTrigger.update);
 
@@ -132,6 +155,7 @@ export const LandingPage: React.FC = () => {
       ctx.revert();
       gsap.ticker.remove(tick);
       lenis.destroy();
+      lenisRef.current = null;
       document.documentElement.style.scrollBehavior = prevScrollBehavior;
     };
   }, []);
@@ -213,7 +237,12 @@ export const LandingPage: React.FC = () => {
         className="min-h-screen bg-[#F8F7F4] text-[#141414] selection:bg-[#E5EAAE] selection:text-[#141414]"
       >
       <header className="sticky top-0 z-40 bg-[#F8F7F4]/92 backdrop-blur-md border-b border-[#E7E5E0]/70">
-        <div className="max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-12 h-20 flex items-center justify-between">
+        <motion.div
+          initial={{ opacity: 0, filter: 'blur(10px)' }}
+          animate={{ opacity: 1, filter: 'blur(0px)' }}
+          transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+          className="max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-12 h-20 flex items-center justify-between"
+        >
           <SignovaLogo size="md" href="/" />
 
           <nav
@@ -222,12 +251,14 @@ export const LandingPage: React.FC = () => {
           >
             <a
               href="#fitur-communicate"
+              onClick={(e) => handleAnchorNav(e, '#fitur-communicate')}
               className="signova-nav-pour px-4 py-1.5 rounded-full text-[13.5px] font-medium text-[#343432] hover:text-[#141414]"
             >
               Fitur
             </a>
             <a
               href="#cara-kerja"
+              onClick={(e) => handleAnchorNav(e, '#cara-kerja')}
               className="signova-nav-pour px-4 py-1.5 rounded-full text-[13.5px] font-medium text-[#343432] hover:text-[#141414]"
             >
               Cara Kerja
@@ -246,10 +277,10 @@ export const LandingPage: React.FC = () => {
             </Link>
           </nav>
 
-          <div className="hidden md:flex items-center gap-4">
+          <div className="hidden md:flex items-center gap-3">
             <Link
               href="/masuk"
-              className="text-sm font-medium text-[#343432] hover:text-[#141414] px-2 py-1.5 transition"
+              className="signova-btn-luminous-light px-4 py-2 min-h-[42px] inline-flex items-center justify-center rounded-full bg-white border border-[#E7E5E0] text-sm font-medium text-[#141414]"
             >
               Masuk
             </Link>
@@ -275,20 +306,20 @@ export const LandingPage: React.FC = () => {
               <Menu className="w-5 h-5" aria-hidden="true" />
             )}
           </button>
-        </div>
+        </motion.div>
 
         {mobileMenuOpen && (
           <div className="md:hidden bg-white border-b border-[#E7E5E0] px-5 py-5 space-y-2">
             <a
               href="#fitur-communicate"
-              onClick={() => setMobileMenuOpen(false)}
+              onClick={(e) => handleAnchorNav(e, '#fitur-communicate')}
               className="block w-full text-left py-2.5 text-sm font-medium text-[#141414]"
             >
               Fitur
             </a>
             <a
               href="#cara-kerja"
-              onClick={() => setMobileMenuOpen(false)}
+              onClick={(e) => handleAnchorNav(e, '#cara-kerja')}
               className="block w-full text-left py-2.5 text-sm font-medium text-[#141414]"
             >
               Cara Kerja
@@ -311,7 +342,7 @@ export const LandingPage: React.FC = () => {
               <Link
                 href="/masuk"
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex-1 py-2.5 min-h-[44px] flex items-center justify-center rounded-full border border-[#858580] text-sm font-medium"
+                className="signova-btn-luminous-light flex-1 py-2.5 min-h-[44px] flex items-center justify-center rounded-full bg-white border border-[#858580] text-sm font-medium text-[#141414]"
               >
                 Masuk
               </Link>
@@ -329,7 +360,12 @@ export const LandingPage: React.FC = () => {
 
       <main>
         <section className="signova-hero-stage relative pt-6 sm:pt-9 lg:pt-10 overflow-hidden border-b border-[#E7E5E0]">
-          <div className="max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-12 relative">
+          <motion.div
+            initial={{ opacity: 0, filter: 'blur(12px)', scale: 0.988 }}
+            animate={{ opacity: 1, filter: 'blur(0px)', scale: 1 }}
+            transition={{ duration: 0.72, ease: [0.22, 1, 0.36, 1] }}
+            className="max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-12 relative"
+          >
             {/* Static editorial seal (compliant with MOTION 1 and reduced motion) */}
             <div
               className="signova-hero-parallax hidden md:flex items-center justify-center absolute right-6 lg:right-12 top-2 lg:top-4 w-20 h-20 lg:w-24 lg:h-24 pointer-events-none select-none"
@@ -375,6 +411,7 @@ export const LandingPage: React.FC = () => {
 
                 <a
                   href="#cara-kerja"
+                  onClick={(e) => handleAnchorNav(e, '#cara-kerja')}
                   className="signova-btn-luminous-light inline-flex items-center gap-2.5 px-5 py-3.5 min-h-[46px] rounded-full bg-white border border-[#858580] text-[#141414] text-sm font-medium"
                 >
                   <span className="w-5 h-5 rounded-full bg-[#141414] text-white inline-flex items-center justify-center">
@@ -523,7 +560,7 @@ export const LandingPage: React.FC = () => {
                 </div>
               </div>
             </div>
-          </div>
+          </motion.div>
         </section>
 
         <section className="py-20 lg:py-28 border-b border-[#E7E5E0]">
@@ -832,9 +869,6 @@ export const LandingPage: React.FC = () => {
                   </div>
 
                   <div className="flex items-center gap-2 self-start sm:self-end">
-                    <span className="text-xs font-mono text-[#595955] mr-1 hidden sm:inline">
-                      Gulir horizontal
-                    </span>
                     <button
                       type="button"
                       onClick={() => scrollStepsBy(-1)}
@@ -895,11 +929,7 @@ export const LandingPage: React.FC = () => {
         <section className="py-20 lg:py-28 border-b border-[#E7E5E0]">
           <div className="signova-scroll-reveal max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12 grid grid-cols-1 lg:grid-cols-12 gap-12">
             <div className="lg:col-span-5">
-              <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[#343432]">
-                <Shield className="w-4 h-4" aria-hidden="true" />
-                AI yang Bertanggung Jawab
-              </div>
-              <h2 data-scroll-heading className="font-serif text-[36px] sm:text-[48px] leading-[1.06] mt-3">
+              <h2 data-scroll-heading className="font-serif text-[36px] sm:text-[48px] leading-[1.06] mt-0">
                 <SplitWords text="Teknologi yang membantu." />{' '}
                 <SplitWords text="Kendali tetap milikmu." className="italic" />
               </h2>
@@ -977,7 +1007,7 @@ export const LandingPage: React.FC = () => {
               </Link>
               <Link
                 href="/lens"
-                className="inline-flex items-center gap-2 px-6 py-3.5 min-h-[46px] rounded-full border border-[#595955] text-[#F8F7F4] text-sm font-medium hover:bg-[#222220] transition"
+                className="signova-btn-luminous inline-flex items-center gap-2 px-6 py-3.5 min-h-[46px] rounded-full border border-[#595955] text-[#F8F7F4] text-sm font-medium"
               >
                 Jelajahi BISINDO
               </Link>
@@ -1003,12 +1033,12 @@ export const LandingPage: React.FC = () => {
               </div>
               <ul className="space-y-2.5 text-sm text-[#343432]">
                 <li>
-                  <Link href="/communicate" className="hover:text-[#141414]">
+                  <Link href="/communicate" className="hover:text-[#141414] transition">
                     Komunikasi
                   </Link>
                 </li>
                 <li>
-                  <Link href="/lens" className="hover:text-[#141414]">
+                  <Link href="/lens" className="hover:text-[#141414] transition">
                     Kamus Visual
                   </Link>
                 </li>
@@ -1019,29 +1049,29 @@ export const LandingPage: React.FC = () => {
               <div className="text-xs font-mono uppercase tracking-wider text-[#595955] mb-3">
                 Informasi & Kepercayaan
               </div>
-              <ul className="space-y-2.5 text-sm text-[#343432]">
+              <ul className="grid grid-cols-2 gap-x-6 gap-y-2.5 text-sm text-[#343432]">
                 <li>
-                  <Link href="/bantuan" className="hover:text-[#141414]">
+                  <Link href="/bantuan" className="hover:text-[#141414] transition">
                     Bantuan
                   </Link>
                 </li>
                 <li>
-                  <Link href="/tentang" className="hover:text-[#141414]">
+                  <Link href="/tentang" className="hover:text-[#141414] transition">
                     Tentang
                   </Link>
                 </li>
                 <li>
-                  <Link href="/privasi" className="hover:text-[#141414]">
+                  <Link href="/privasi" className="hover:text-[#141414] transition">
                     Privasi
                   </Link>
                 </li>
                 <li>
-                  <Link href="/ketentuan" className="hover:text-[#141414]">
+                  <Link href="/ketentuan" className="hover:text-[#141414] transition">
                     Ketentuan
                   </Link>
                 </li>
                 <li>
-                  <Link href="/keterbatasan-ai" className="hover:text-[#141414]">
+                  <Link href="/keterbatasan-ai" className="hover:text-[#141414] transition">
                     Keterbatasan AI
                   </Link>
                 </li>
@@ -1049,9 +1079,15 @@ export const LandingPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-[#595955]">
-            <span>Signova v1.2 : Aplikasi Web Responsif</span>
-            <span>Alat bantu komunikasi inklusif; bukan pengganti juru bahasa isyarat profesional.</span>
+          <div className="pt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[#595955]">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <span className="font-semibold text-[#141414]">Signova</span>
+              <span aria-hidden="true">·</span>
+              <span className="font-mono">v1.2</span>
+              <span aria-hidden="true">·</span>
+              <span>© 2026</span>
+            </div>
+            <div className="font-medium text-[#343432]">[Nama Developer]</div>
           </div>
         </div>
       </footer>

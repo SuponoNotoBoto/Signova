@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { IBM_Plex_Mono, Instrument_Serif, Manrope } from 'next/font/google';
 import { SignovaProvider } from '@/context/SignovaContext';
+import { ToastProvider } from '@/components/shared/ToastProvider';
+import { AuthTransitionProvider } from '@/components/shared/AuthTransitionProvider';
 import './globals.css';
 
 const instrumentSerif = Instrument_Serif({
@@ -49,7 +51,11 @@ export default function RootLayout({
       className={`${instrumentSerif.variable} ${manrope.variable} ${ibmPlexMono.variable}`}
     >
       <body className="min-h-screen bg-[#F8F7F4] text-[#141414] antialiased">
-        <SignovaProvider>{children}</SignovaProvider>
+        <SignovaProvider>
+          <ToastProvider>
+            <AuthTransitionProvider>{children}</AuthTransitionProvider>
+          </ToastProvider>
+        </SignovaProvider>
       </body>
     </html>
   );
