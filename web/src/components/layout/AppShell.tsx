@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useSignova } from '@/context/SignovaContext';
 import { SignovaLogo } from '@/components/shared/SignovaLogo';
+import { useToast } from '@/components/shared/ToastProvider';
 import { WorkspaceMotion } from '@/components/layout/WorkspaceMotion';
 import { ROLE_LABELS_I18N, UI_COPY } from '@/lib/i18n';
 import { type UserRole } from '@/types/signova';
@@ -71,6 +72,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   const pathname = usePathname();
   const router = useRouter();
   const { user, signOut } = useSignova();
+  const toast = useToast();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const lang = user.language ?? 'id';
@@ -94,6 +96,10 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
   const handleLogout = async () => {
     await signOut();
+    toast.info(
+      lang === 'en' ? 'Signed out' : 'Berhasil keluar',
+      lang === 'en' ? 'Your account session has ended.' : 'Sesi akun Anda telah ditutup.'
+    );
     router.push('/');
   };
 

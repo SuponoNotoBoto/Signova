@@ -33,6 +33,7 @@ import {
 import { CameraWorkspace, type CameraSystemState } from '@/components/shared/CameraWorkspace';
 import { VoiceInputButton } from '@/components/shared/VoiceInputButton';
 import { useSignova } from '@/context/SignovaContext';
+import { useToast } from '@/components/shared/ToastProvider';
 import { createClient } from '@/lib/supabase/client';
 import { SentenceTokenLinkedList, type SentenceToken } from '@/structures/linked-list';
 import { ProcessingQueue } from '@/structures/queue';
@@ -105,6 +106,7 @@ export const CommunicateFeature: React.FC<{ initialTab?: 'translator' | 'room' }
 }) => {
   const supabase = useMemo(() => createClient(), []);
   const { user, vocabulary, contexts, recognitionGraph, aiModels } = useSignova();
+  const toast = useToast();
 
   const modelStatus = useMemo(() => resolveModelAvailability(aiModels), [aiModels]);
   const browserInference = useBrowserSignInference(modelStatus.available);
@@ -278,9 +280,12 @@ export const CommunicateFeature: React.FC<{ initialTab?: 'translator' | 'room' }
     try {
       await navigator.clipboard.writeText(textToCopy);
       setCopiedFeedback(true);
+      toast.success('Berhasil disalin', 'Teks telah disalin ke papan klip.');
       window.setTimeout(() => setCopiedFeedback(false), 1800);
     } catch {
-      setSpeechNotice('Penyalinan otomatis dibatasi peramban; silakan salin teks secara manual.');
+      const msg = 'Penyalinan otomatis dibatasi peramban; silakan salin teks secara manual.';
+      setSpeechNotice(msg);
+      toast.error('Gagal menyalin', msg);
     }
   };
 
@@ -301,7 +306,6 @@ export const CommunicateFeature: React.FC<{ initialTab?: 'translator' | 'room' }
   const [roomCode, setRoomCode] = useState('');
   const [joinCodeInput, setJoinCodeInput] = useState('');
   const [roomStatusNotice, setRoomStatusNotice] = useState<string | null>(null);
-  const [roomError, setRoomError] = useState<string | null>(null);
   const [roomHistoryConsent, setRoomHistoryConsent] = useState(false);
   const [roomEnded, setRoomEnded] = useState(false);
   const [roomInputText, setRoomInputText] = useState('');
@@ -367,7 +371,6 @@ export const CommunicateFeature: React.FC<{ initialTab?: 'translator' | 'room' }
   }, [activeRoomId, supabase, user.id]);
 
   const handleCreateRoom = async (modeType: 'single' | 'dual') => {
-    setRoomError(null);
     setRoomStatusNotice(null);
     setRoomEnded(false);
 
@@ -376,16 +379,16 @@ export const CommunicateFeature: React.FC<{ initialTab?: 'translator' | 'room' }
       setRoomCode('LOKAL-1P');
       setMessages([]);
       setRoomMode('single');
+      toast.success('Ruang 1 Perangkat siap', 'Anda dapat langsung bergantian menyampaikan pesan.');
       return;
     }
 
     if (!user.id) {
-      setRoomError(
-        'Ruang percakapan dua perangkat real-time membutuhkan sesi terotentikasi Supabase (atau mode Tamu dengan Anonymous Auth aktif). Anda dapat menggunakan Mode 1 Perangkat secara langsung.'
-      );
+      toast.error('Sesi belum aktif', 'Masuk akun atau gunakan Mode 1 Perangkat.');
       return;
     }
 
+    const toastId = toast.loading('Membuat ruang percakapan...', 'Menyiapkan kode ruang 2 perangkat');
     const generated = `SNV-${Math.floor(100 + Math.random() * 899)}`;
     const { data: room, error } = await supabase
       .from('conversation_rooms')
@@ -400,7 +403,8 @@ export const CommunicateFeature: React.FC<{ initialTab?: 'translator' | 'room' }
       .single();
 
     if (error || !room) {
-      setRoomError(error?.message ?? 'Gagal membuat ruang percakapan.');
+      const errMsg = error?.message ?? 'Gagal membuat ruang percakapan.';
+      toast.update(toastId, { type: 'error', title: 'Gagal membuat ruang', description: errMsg });
       return;
     }
 
@@ -417,7 +421,8 @@ export const CommunicateFeature: React.FC<{ initialTab?: 'translator' | 'room' }
       .single();
 
     if (partErr || !participant) {
-      setRoomError(partErr?.message ?? 'Gagal mendaftarkan peserta ruang.');
+      const errMsg = partErr?.message ?? 'Gagal mendaftarkan peserta ruang.';
+      toast.update(toastId, { type: 'error', title: 'Gagal membuat ruang', description: errMsg });
       return;
     }
 
@@ -427,32 +432,46 @@ export const CommunicateFeature: React.FC<{ initialTab?: 'translator' | 'room' }
     setMessages([]);
     setRoomMode('dual');
     setRoomStatusNotice(`Ruang ${room.room_code} aktif. Bagikan kode ini kepada lawan bicara.`);
+    toast.update(toastId, {
+      type: 'success',
+      title: `Ruang ${room.room_code} dibuat`,
+      description: 'Bagikan kode ruang ini kepada lawan bicara.',
+    });
   };
 
   const handleJoinRoom = async (e: React.FormEvent) => {
     e.preventDefault();
-    setRoomError(null);
     setRoomStatusNotice(null);
 
     if (!user.id) {
-      setRoomError('Silakan masuk akun atau aktifkan sesi Tamu untuk bergabung ke ruang kode.');
+      toast.error('Sesi belum aktif', 'Silakan masuk akun atau aktifkan sesi Tamu untuk bergabung ke ruang kode.');
       return;
     }
     if (!joinCodeInput.trim()) {
-      setRoomError('Masukkan kode ruang percakapan.');
+      toast.error('Kode ruang kosong', 'Masukkan kode ruang percakapan.');
       return;
     }
 
+    const normalizedCode = joinCodeInput.trim().toUpperCase();
+    const toastId = toast.loading('Bergabung ke ruang...', `Mencari ruang ${normalizedCode}`);
+
     const { data: joinedRoomId, error } = await supabase.rpc('join_room_by_code', {
-      p_room_code: joinCodeInput.trim().toUpperCase(),
+      p_room_code: normalizedCode,
       p_display_name: user.name,
       p_role_label: 'Lawan Bicara',
     });
 
     if (error || !joinedRoomId) {
-      setRoomError(error?.message ?? 'Ruang tidak ditemukan atau sudah berakhir.');
+      const errMsg = error?.message ?? 'Ruang tidak ditemukan atau sudah berakhir.';
+      toast.update(toastId, { type: 'error', title: 'Gagal bergabung', description: errMsg });
       return;
     }
+
+    toast.update(toastId, {
+      type: 'success',
+      title: `Terhubung ke ruang ${normalizedCode}`,
+      description: 'Anda dapat langsung mengirim dan menerima pesan.',
+    });
 
     const { data: part } = await supabase
       .from('room_participants')
@@ -534,7 +553,7 @@ export const CommunicateFeature: React.FC<{ initialTab?: 'translator' | 'room' }
         .single();
 
       if (error) {
-        setRoomError(error.message);
+        toast.error('Gagal mengirim pesan', error.message);
         return false;
       }
       if (inserted) {
@@ -832,15 +851,6 @@ export const CommunicateFeature: React.FC<{ initialTab?: 'translator' | 'room' }
           <div className="xl:col-span-5 space-y-4">
             {tab === 'room' && (roomMode === 'single' || roomMode === 'dual') && (
               <section className="bg-white border border-[#E7E5E0] rounded-2xl p-5 space-y-4">
-                {roomError && (
-                  <div
-                    role="alert"
-                    className="p-3 rounded-xl bg-[#B91C1C]/10 border border-[#B91C1C]/40 text-xs text-[#B91C1C]"
-                  >
-                    {roomError}
-                  </div>
-                )}
-
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E7E5E0]">
                   <div>
                     <span className="text-[11px] font-mono text-[#595955]">
@@ -1441,15 +1451,6 @@ export const CommunicateFeature: React.FC<{ initialTab?: 'translator' | 'room' }
 
       {tab === 'room' && roomMode === 'hub' && (
         <div className="space-y-6">
-          {roomError && (
-            <div
-              role="alert"
-              className="p-4 rounded-xl bg-[#B91C1C]/10 border border-[#B91C1C]/40 text-xs text-[#B91C1C]"
-            >
-              {roomError}
-            </div>
-          )}
-
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
               <div className="bg-white border border-[#E7E5E0] rounded-2xl p-6 flex flex-col justify-between gap-4">
                 <div>

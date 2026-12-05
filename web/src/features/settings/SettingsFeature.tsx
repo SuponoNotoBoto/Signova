@@ -2,14 +2,16 @@
 
 import { useRouter } from 'next/navigation';
 import React, { useId, useState } from 'react';
-import { CheckCircle2, Globe, LogOut, ShieldCheck, Sliders, Volume2 } from 'lucide-react';
+import { Globe, LogOut, ShieldCheck, Sliders, Volume2 } from 'lucide-react';
 import { useSignova } from '@/context/SignovaContext';
+import { useToast } from '@/components/shared/ToastProvider';
 import { REGION_FILTERS } from '@/data/fallbackData';
 import { ROLE_LABELS_I18N, UI_COPY, type AppLanguage } from '@/lib/i18n';
 
 export const SettingsFeature: React.FC = () => {
   const router = useRouter();
   const { user, contexts, updateUserPreferences, signOut, addAuditLog } = useSignova();
+  const toast = useToast();
 
   const lang = user.language ?? 'id';
   const copy = UI_COPY[lang].settings;
@@ -32,15 +34,24 @@ export const SettingsFeature: React.FC = () => {
   const [historyConsent, setHistoryConsent] = useState(user.saveHistoryConsent);
   const [reducedMotion, setReducedMotion] = useState(user.reducedMotion);
   const [highContrastBorders, setHighContrastBorders] = useState(user.highContrastBorders);
-  const [savedFeedback, setSavedFeedback] = useState(false);
 
   const handleLanguageChange = (nextLang: AppLanguage) => {
     setLanguage(nextLang);
     void updateUserPreferences({ language: nextLang });
+    toast.info(
+      nextLang === 'en' ? 'Language switched to English' : 'Bahasa diubah ke Indonesia',
+      nextLang === 'en'
+        ? 'Interface labels are now shown in English.'
+        : 'Tampilan menu kini menggunakan Bahasa Indonesia.'
+    );
   };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    const activeLang = language;
+    const toastId = toast.loading(
+      activeLang === 'en' ? 'Saving settings...' : 'Menyimpan pengaturan...'
+    );
     await updateUserPreferences({
       name,
       purpose,
@@ -54,8 +65,14 @@ export const SettingsFeature: React.FC = () => {
       highContrastBorders,
     });
     await addAuditLog('Memperbarui preferensi profil dan aksesibilitas', user.name);
-    setSavedFeedback(true);
-    window.setTimeout(() => setSavedFeedback(false), 2500);
+    toast.update(toastId, {
+      type: 'success',
+      title: activeLang === 'en' ? 'Settings saved' : 'Pengaturan disimpan',
+      description:
+        activeLang === 'en'
+          ? 'Your profile and accessibility preferences are updated.'
+          : 'Preferensi profil dan aksesibilitas Anda telah diperbarui.',
+    });
   };
 
   return (
@@ -69,16 +86,6 @@ export const SettingsFeature: React.FC = () => {
         </h1>
         <p className="text-sm text-[#595955]">{copy.subtitle}</p>
       </div>
-
-      {savedFeedback && (
-        <div
-          role="status"
-          className="p-3.5 rounded-xl bg-[#16805B]/12 border border-[#16805B]/40 flex items-center gap-2 text-xs text-[#16805B] font-medium"
-        >
-          <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
-          {copy.savedBanner}
-        </div>
-      )}
 
       <form onSubmit={(e) => void handleSave(e)} className="space-y-6">
         <section className="bg-white border border-[#E7E5E0] rounded-2xl p-6 space-y-4">
@@ -285,6 +292,10 @@ export const SettingsFeature: React.FC = () => {
               type="button"
               onClick={async () => {
                 await signOut();
+                toast.info(
+                  lang === 'en' ? 'Signed out' : 'Berhasil keluar',
+                  lang === 'en' ? 'Your account session has ended.' : 'Sesi akun Anda telah ditutup.'
+                );
                 router.push('/');
               }}
               className="inline-flex items-center gap-2 px-5 py-2.5 min-h-[44px] rounded-full border border-[#B91C1C]/50 text-xs font-medium text-[#B91C1C] hover:bg-[#B91C1C]/10 transition"
