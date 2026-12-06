@@ -72,6 +72,9 @@ export const AuthView: React.FC<{ mode: AuthPageMode }> = ({ mode }) => {
   const pendingNavRef = useRef<string | null>(null);
   const timersRef = useRef<number[]>([]);
 
+  const navTimerRef = useRef<number | null>(null);
+  const guardTimerRef = useRef<number | null>(null);
+
   useEffect(() => {
     router.prefetch('/');
     router.prefetch('/masuk');
@@ -82,6 +85,14 @@ export const AuthView: React.FC<{ mode: AuthPageMode }> = ({ mode }) => {
     return () => {
       timersRef.current.forEach((id) => window.clearTimeout(id));
       timersRef.current = [];
+      if (navTimerRef.current !== null) {
+        window.clearTimeout(navTimerRef.current);
+        navTimerRef.current = null;
+      }
+      if (guardTimerRef.current !== null) {
+        window.clearTimeout(guardTimerRef.current);
+        guardTimerRef.current = null;
+      }
     };
   }, [router]);
 
@@ -92,10 +103,22 @@ export const AuthView: React.FC<{ mode: AuthPageMode }> = ({ mode }) => {
       setNavLeaving(false);
       pendingNavRef.current = null;
       setLoading(false);
+      if (navTimerRef.current !== null) {
+        window.clearTimeout(navTimerRef.current);
+        navTimerRef.current = null;
+      }
+      if (guardTimerRef.current !== null) {
+        window.clearTimeout(guardTimerRef.current);
+        guardTimerRef.current = null;
+      }
     }
   }, [pathname]);
 
   const flushNavLeave = () => {
+    if (navTimerRef.current !== null) {
+      window.clearTimeout(navTimerRef.current);
+      navTimerRef.current = null;
+    }
     const dest = pendingNavRef.current;
     if (!dest) return;
     pendingNavRef.current = null;
@@ -103,19 +126,24 @@ export const AuthView: React.FC<{ mode: AuthPageMode }> = ({ mode }) => {
   };
 
   const handleSmoothLeaveNav = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
     const prefersReduced =
       user.reducedMotion ||
       (typeof window !== 'undefined' &&
         window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
-    if (prefersReduced) return;
+    if (prefersReduced || typeof window === 'undefined') return;
 
     e.preventDefault();
     if (navLeaving || authTransitionState !== 'idle') return;
     pendingNavRef.current = href;
     setNavLeaving(true);
-    const t = window.setTimeout(flushNavLeave, 420);
-    timersRef.current.push(t);
+    if (navTimerRef.current !== null) window.clearTimeout(navTimerRef.current);
+    if (guardTimerRef.current !== null) window.clearTimeout(guardTimerRef.current);
+    navTimerRef.current = window.setTimeout(flushNavLeave, 220);
+    guardTimerRef.current = window.setTimeout(() => {
+      setNavLeaving(false);
+    }, 800);
   };
 
   const triggerSuccessTransition = (destination: string) => {
@@ -291,10 +319,10 @@ export const AuthView: React.FC<{ mode: AuthPageMode }> = ({ mode }) => {
         initial={{ opacity: 0, filter: 'blur(12px)', scale: 0.988 }}
         animate={
           navLeaving
-            ? { opacity: 0, filter: 'blur(12px)', scale: 0.988 }
-            : { opacity: 1, filter: 'blur(0px)', scale: 1 }
+            ? { opacity: 0, y: -8, filter: 'blur(0px)', scale: 1 }
+            : { opacity: 1, y: 0, filter: 'blur(0px)', scale: 1 }
         }
-        transition={{ duration: navLeaving ? 0.34 : 0.65, ease: EASE_OUT }}
+        transition={{ duration: navLeaving ? 0.18 : 0.65, ease: EASE_OUT }}
         onAnimationComplete={() => {
           if (navLeaving) flushNavLeave();
         }}
@@ -430,7 +458,7 @@ export const AuthView: React.FC<{ mode: AuthPageMode }> = ({ mode }) => {
                       required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="nama@contoh.id"
+                      placeholder="nama@gmail.com"
                       className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl bg-white border border-[#858580] text-sm text-[#141414] transition-shadow focus:shadow-[0_0_0_3px_rgba(20,20,20,0.08)]"
                     />
                   </motion.div>
@@ -609,7 +637,7 @@ export const AuthView: React.FC<{ mode: AuthPageMode }> = ({ mode }) => {
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="nama@contoh.id"
+                    placeholder="nama@gmail.com"
                     className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl bg-white border border-[#858580] text-sm transition-shadow focus:shadow-[0_0_0_3px_rgba(20,20,20,0.08)]"
                   />
                 </motion.div>
@@ -643,7 +671,7 @@ export const AuthView: React.FC<{ mode: AuthPageMode }> = ({ mode }) => {
                       htmlFor={confirmId}
                       className="block text-xs font-semibold text-[#141414] mb-1"
                     >
-                      Ulangi Kata Sandi
+                      Konfirmasi Kata Sandi
                     </label>
                     <input
                       id={confirmId}
@@ -652,7 +680,7 @@ export const AuthView: React.FC<{ mode: AuthPageMode }> = ({ mode }) => {
                       required
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
-                      placeholder="Ulangi kata sandi"
+                      placeholder="Konfirmasi Kata Sandi"
                       className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl bg-white border border-[#858580] text-sm transition-shadow focus:shadow-[0_0_0_3px_rgba(20,20,20,0.08)]"
                     />
                   </div>
@@ -816,7 +844,7 @@ export const AuthView: React.FC<{ mode: AuthPageMode }> = ({ mode }) => {
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="nama@contoh.id"
+                    placeholder="nama@gmail.com"
                     className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl bg-white border border-[#858580] text-sm transition-shadow focus:shadow-[0_0_0_3px_rgba(20,20,20,0.08)]"
                   />
                 </motion.div>

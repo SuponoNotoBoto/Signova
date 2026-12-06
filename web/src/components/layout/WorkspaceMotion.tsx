@@ -85,82 +85,32 @@ export const WorkspaceMotion: React.FC<{ children: React.ReactNode }> = ({ child
       return inner;
     };
 
-    const inViewport = (el: HTMLElement) => {
+    const isBelowFold = (el: HTMLElement) => {
       const rect = el.getBoundingClientRect();
-      return rect.top < window.innerHeight * 0.94;
+      return rect.top > window.innerHeight * 0.96;
     };
 
-    const scan = () => {
-      // 1) Headings: word-by-word reveal
-      root.querySelectorAll<HTMLElement>('h1, h2').forEach((heading) => {
-        const isBig = heading.tagName === 'H1' || BIG_HEADING_CLASS.test(heading.className);
-        if (!isBig) return;
-        const words = splitHeading(heading);
-        if (!words) return;
-        gsap.set(words, { yPercent: 115, opacity: 0 });
-        const animate = () =>
-          gsap.to(words, {
-            yPercent: 0,
-            opacity: 1,
-            duration: 0.7,
-            stagger: 0.055,
-            ease: 'power3.out',
-            clearProps: 'transform',
-          });
-        if (inViewport(heading)) {
-          animate();
-        } else {
-          ScrollTrigger.create({ trigger: heading, start: 'top 90%', once: true, onEnter: animate });
-        }
-      });
+    const SKIP_REVEAL_CONTAINER =
+      '[role="dialog"], [data-no-motion], [data-dash-bento-grid], [data-dash-saved], [data-dash-split], [data-dash-footer]';
 
-      // 2) Cards: staggered reveal + hover lift
-      const pending: HTMLElement[] = [];
+    const enhanceStatic = () => {
+      // 1) Non-destructive hover lift for small/medium static cards
       root.querySelectorAll<HTMLElement>(CARD_SELECTOR).forEach((card) => {
-        if (card.dataset.motion) return;
-        if (card.parentElement?.closest('[data-motion="card"]')) return;
+        if (card.dataset.motionHover === '1') return;
+        if (card.parentElement?.closest('[data-motion-card="1"]')) return;
         if (card.closest('[role="dialog"], [data-no-motion]')) return;
         const style = window.getComputedStyle(card);
         if (style.position === 'fixed' || style.position === 'absolute') return;
-        card.dataset.motion = 'card';
-        pending.push(card);
+        card.dataset.motionHover = '1';
+        card.dataset.motionCard = '1';
+        const rect = card.getBoundingClientRect();
+        const interactive = card.querySelector('input, textarea, select, video, canvas');
+        if (!interactive && rect.width < 560 && rect.height < 380) {
+          card.classList.add('signova-app-card');
+        }
       });
 
-      const visible = pending.filter(inViewport);
-      const later = pending.filter((c) => !visible.includes(c));
-
-      const reveal = (targets: HTMLElement[]) => {
-        gsap.to(targets, {
-          opacity: 1,
-          y: 0,
-          scale: 1,
-          duration: 0.7,
-          stagger: 0.08,
-          ease: 'power3.out',
-          clearProps: 'opacity,transform',
-          onComplete: () => {
-            targets.forEach((card) => {
-              const rect = card.getBoundingClientRect();
-              const interactive = card.querySelector('input, textarea, select, video, canvas');
-              if (!interactive && rect.width < 560 && rect.height < 380) {
-                card.classList.add('signova-app-card');
-              }
-            });
-          },
-        });
-      };
-
-      if (pending.length > 0) gsap.set(pending, { opacity: 0, y: 30, scale: 0.985 });
-      if (visible.length > 0) reveal(visible);
-      if (later.length > 0) {
-        ScrollTrigger.batch(later, {
-          start: 'top 94%',
-          once: true,
-          onEnter: (batch) => reveal(batch as HTMLElement[]),
-        });
-      }
-
-      // 3) Luminous hover/press on secondary pill buttons
+      // 2) Luminous hover/press on secondary pill buttons
       root.querySelectorAll<HTMLElement>('button, a').forEach((el) => {
         if (
           el.classList.contains('signova-btn-luminous') ||
@@ -176,7 +126,7 @@ export const WorkspaceMotion: React.FC<{ children: React.ReactNode }> = ({ child
         }
       });
 
-      // 4) Keep Lenis from hijacking nested scroll areas
+      // 3) Keep Lenis from hijacking nested scroll areas
       root
         .querySelectorAll<HTMLElement>(
           '[class*="overflow-y-auto"], [class*="overflow-auto"], [class*="overflow-x-auto"]'
@@ -184,13 +134,71 @@ export const WorkspaceMotion: React.FC<{ children: React.ReactNode }> = ({ child
         .forEach((el) => el.setAttribute('data-lenis-prevent', ''));
     };
 
-    ctx.add(scan);
-    scan();
+    const setupBelowFoldScrollReveals = () => {
+      // Only reveal elements strictly below the fold on initial mount so above-the-fold UI never flickers
+      root.querySelectorAll<HTMLElement>('h1, h2').forEach((heading) => {
+        if (heading.closest(SKIP_REVEAL_CONTAINER)) return;
+        const isBig = heading.tagName === 'H1' || BIG_HEADING_CLASS.test(heading.className);
+        if (!isBig || !isBelowFold(heading)) return;
+        const words = splitHeading(heading);
+        if (!words) return;
+        gsap.set(words, { yPercent: 115, opacity: 0 });
+        ScrollTrigger.create({
+          trigger: heading,
+          start: 'top 90%',
+          once: true,
+          onEnter: () =>
+            gsap.to(words, {
+              yPercent: 0,
+              opacity: 1,
+              duration: 0.7,
+              stagger: 0.055,
+              ease: 'power3.out',
+              clearProps: 'transform,opacity',
+            }),
+        });
+      });
+
+      const belowCards: HTMLElement[] = [];
+      root.querySelectorAll<HTMLElement>(CARD_SELECTOR).forEach((card) => {
+        if (card.dataset.motion) return;
+        if (card.parentElement?.closest('[data-motion="card"]')) return;
+        if (card.closest(SKIP_REVEAL_CONTAINER)) return;
+        const style = window.getComputedStyle(card);
+        if (style.position === 'fixed' || style.position === 'absolute') return;
+        if (!isBelowFold(card)) return;
+        card.dataset.motion = 'card';
+        belowCards.push(card);
+      });
+
+      if (belowCards.length > 0) {
+        gsap.set(belowCards, { opacity: 0, y: 30, scale: 0.985 });
+        ScrollTrigger.batch(belowCards, {
+          start: 'top 94%',
+          once: true,
+          onEnter: (batch) =>
+            gsap.to(batch as HTMLElement[], {
+              opacity: 1,
+              y: 0,
+              scale: 1,
+              duration: 0.7,
+              stagger: 0.08,
+              ease: 'power3.out',
+              clearProps: 'opacity,transform',
+            }),
+        });
+      }
+    };
+
+    ctx.add(() => {
+      enhanceStatic();
+      setupBelowFoldScrollReveals();
+    });
 
     let timer: number | undefined;
     const observer = new MutationObserver(() => {
       window.clearTimeout(timer);
-      timer = window.setTimeout(() => ctx.add(scan), 120);
+      timer = window.setTimeout(() => ctx.add(enhanceStatic), 120);
     });
     observer.observe(root, {
       childList: true,

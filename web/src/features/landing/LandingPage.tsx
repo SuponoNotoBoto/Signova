@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import React, { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -40,12 +41,75 @@ const SplitWords: React.FC<{ text: string; className?: string }> = ({ text, clas
 };
 
 export const LandingPage: React.FC = () => {
+  const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [previewConfirmed, setPreviewConfirmed] = useState(false);
   const [speechStatus, setSpeechStatus] = useState<string | null>(null);
+  const [isLeaving, setIsLeaving] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const stepsTrackRef = useRef<HTMLDivElement>(null);
   const lenisRef = useRef<Lenis | null>(null);
+  const pendingHrefRef = useRef<string | null>(null);
+  const navTimerRef = useRef<number | null>(null);
+  const guardTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setIsLeaving(false);
+    pendingHrefRef.current = null;
+    if (navTimerRef.current !== null) {
+      window.clearTimeout(navTimerRef.current);
+      navTimerRef.current = null;
+    }
+    if (guardTimerRef.current !== null) {
+      window.clearTimeout(guardTimerRef.current);
+      guardTimerRef.current = null;
+    }
+    ['/lens', '/tentang', '/masuk', '/daftar', '/communicate', '/bantuan', '/privasi', '/ketentuan', '/keterbatasan-ai'].forEach(
+      (href) => router.prefetch(href)
+    );
+    return () => {
+      if (navTimerRef.current !== null) {
+        window.clearTimeout(navTimerRef.current);
+        navTimerRef.current = null;
+      }
+      if (guardTimerRef.current !== null) {
+        window.clearTimeout(guardTimerRef.current);
+        guardTimerRef.current = null;
+      }
+    };
+  }, [router]);
+
+  const flushNavigation = () => {
+    if (navTimerRef.current !== null) {
+      window.clearTimeout(navTimerRef.current);
+      navTimerRef.current = null;
+    }
+    const href = pendingHrefRef.current;
+    if (!href) return;
+    pendingHrefRef.current = null;
+    router.push(href);
+  };
+
+  const handleSmoothNav = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
+    setMobileMenuOpen(false);
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced || typeof window === 'undefined') return;
+
+    e.preventDefault();
+    if (isLeaving) return;
+    pendingHrefRef.current = href;
+    setIsLeaving(true);
+    if (navTimerRef.current !== null) window.clearTimeout(navTimerRef.current);
+    if (guardTimerRef.current !== null) window.clearTimeout(guardTimerRef.current);
+    navTimerRef.current = window.setTimeout(flushNavigation, 200);
+    guardTimerRef.current = window.setTimeout(() => {
+      setIsLeaving(false);
+    }, 800);
+  };
 
   const scrollStepsBy = (direction: -1 | 1) => {
     stepsTrackRef.current?.scrollBy({ left: direction * 420, behavior: 'smooth' });
@@ -239,8 +303,12 @@ export const LandingPage: React.FC = () => {
       <header className="sticky top-0 z-40 bg-[#F8F7F4]/92 backdrop-blur-md border-b border-[#E7E5E0]/70">
         <motion.div
           initial={{ opacity: 0, filter: 'blur(10px)' }}
-          animate={{ opacity: 1, filter: 'blur(0px)' }}
-          transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+          animate={
+            isLeaving
+              ? { opacity: 0, filter: 'blur(0px)' }
+              : { opacity: 1, filter: 'blur(0px)' }
+          }
+          transition={{ duration: isLeaving ? 0.16 : 0.65, ease: [0.22, 1, 0.36, 1] }}
           className="max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-12 h-20 flex items-center justify-between"
         >
           <SignovaLogo size="md" href="/" />
@@ -265,12 +333,14 @@ export const LandingPage: React.FC = () => {
             </a>
             <Link
               href="/lens"
+              onClick={(e) => handleSmoothNav(e, '/lens')}
               className="signova-nav-pour px-4 py-1.5 rounded-full text-[13.5px] font-medium text-[#343432] hover:text-[#141414]"
             >
               Kamus BISINDO
             </Link>
             <Link
               href="/tentang"
+              onClick={(e) => handleSmoothNav(e, '/tentang')}
               className="signova-nav-pour px-4 py-1.5 rounded-full text-[13.5px] font-medium text-[#343432] hover:text-[#141414]"
             >
               Tentang
@@ -280,12 +350,14 @@ export const LandingPage: React.FC = () => {
           <div className="hidden md:flex items-center gap-3">
             <Link
               href="/masuk"
+              onClick={(e) => handleSmoothNav(e, '/masuk')}
               className="signova-btn-luminous-light px-4 py-2 min-h-[42px] inline-flex items-center justify-center rounded-full bg-white border border-[#E7E5E0] text-sm font-medium text-[#141414]"
             >
               Masuk
             </Link>
             <Link
               href="/daftar"
+              onClick={(e) => handleSmoothNav(e, '/daftar')}
               className="signova-btn-luminous inline-flex items-center gap-1.5 px-5 py-2.5 min-h-[42px] rounded-full bg-[#141414] text-white text-[13.5px] font-medium shadow-[0_4px_14px_rgba(20,20,20,0.12)]"
             >
               Mulai Sekarang
@@ -326,14 +398,14 @@ export const LandingPage: React.FC = () => {
             </a>
             <Link
               href="/lens"
-              onClick={() => setMobileMenuOpen(false)}
+              onClick={(e) => handleSmoothNav(e, '/lens')}
               className="block w-full text-left py-2.5 text-sm font-medium text-[#141414]"
             >
               Kamus BISINDO
             </Link>
             <Link
               href="/tentang"
-              onClick={() => setMobileMenuOpen(false)}
+              onClick={(e) => handleSmoothNav(e, '/tentang')}
               className="block w-full text-left py-2.5 text-sm font-medium text-[#141414]"
             >
               Tentang
@@ -341,14 +413,14 @@ export const LandingPage: React.FC = () => {
             <div className="pt-3 border-t border-[#E7E5E0] flex items-center gap-3">
               <Link
                 href="/masuk"
-                onClick={() => setMobileMenuOpen(false)}
+                onClick={(e) => handleSmoothNav(e, '/masuk')}
                 className="signova-btn-luminous-light flex-1 py-2.5 min-h-[44px] flex items-center justify-center rounded-full bg-white border border-[#858580] text-sm font-medium text-[#141414]"
               >
                 Masuk
               </Link>
               <Link
                 href="/communicate"
-                onClick={() => setMobileMenuOpen(false)}
+                onClick={(e) => handleSmoothNav(e, '/communicate')}
                 className="signova-btn-luminous flex-1 py-2.5 min-h-[44px] flex items-center justify-center rounded-full bg-[#141414] text-white text-sm font-medium"
               >
                 Mulai Sekarang
@@ -358,6 +430,14 @@ export const LandingPage: React.FC = () => {
         )}
       </header>
 
+      <motion.div
+        animate={isLeaving ? { opacity: 0, y: -8 } : { opacity: 1, y: 0 }}
+        transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+        onAnimationComplete={() => {
+          if (isLeaving) flushNavigation();
+        }}
+        style={{ willChange: 'opacity, transform' }}
+      >
       <main>
         <section className="signova-hero-stage relative pt-6 sm:pt-9 lg:pt-10 overflow-hidden border-b border-[#E7E5E0]">
           <motion.div
@@ -403,6 +483,7 @@ export const LandingPage: React.FC = () => {
               <div className="mt-6 flex flex-wrap items-center justify-center gap-3.5">
                 <Link
                   href="/communicate"
+                  onClick={(e) => handleSmoothNav(e, '/communicate')}
                   className="signova-btn-luminous inline-flex items-center gap-2.5 px-6 py-3.5 min-h-[46px] rounded-full bg-[#141414] text-white text-sm font-medium shadow-[0_8px_24px_rgba(20,20,20,0.14)]"
                 >
                   Mulai Berkomunikasi
@@ -628,6 +709,7 @@ export const LandingPage: React.FC = () => {
               </div>
               <Link
                 href="/daftar"
+                onClick={(e) => handleSmoothNav(e, '/daftar')}
                 className="signova-btn-luminous self-start lg:self-end inline-flex items-center gap-2 px-5 py-2.5 min-h-[42px] rounded-full bg-[#141414] text-white text-sm font-medium"
               >
                 Buka Ruang Komunikasi
@@ -789,6 +871,7 @@ export const LandingPage: React.FC = () => {
                     </div>
                     <Link
                       href={`/lens/${item.id}`}
+                      onClick={(e) => handleSmoothNav(e, `/lens/${item.id}`)}
                       className="text-xs font-semibold text-[#141414] underline underline-offset-4 py-1"
                     >
                       Lihat Referensi
@@ -813,6 +896,7 @@ export const LandingPage: React.FC = () => {
               </p>
               <Link
                 href="/lens"
+                onClick={(e) => handleSmoothNav(e, '/lens')}
                 className="signova-btn-luminous mt-7 inline-flex items-center gap-2 px-5 py-2.5 min-h-[44px] rounded-full bg-[#141414] text-white text-sm font-medium"
               >
                 Jelajahi Kamus Visual
@@ -939,6 +1023,7 @@ export const LandingPage: React.FC = () => {
               </p>
               <Link
                 href="/keterbatasan-ai"
+                onClick={(e) => handleSmoothNav(e, '/keterbatasan-ai')}
                 className="inline-block mt-6 text-sm font-semibold text-[#141414] underline underline-offset-4"
               >
                 Pelajari Batasan AI Selengkapnya
@@ -1000,6 +1085,7 @@ export const LandingPage: React.FC = () => {
             <div className="mt-9 flex flex-wrap items-center justify-center gap-3.5">
               <Link
                 href="/daftar"
+                onClick={(e) => handleSmoothNav(e, '/daftar')}
                 className="signova-btn-luminous-light inline-flex items-center gap-2 px-6 py-3.5 min-h-[46px] rounded-full bg-[#F8F7F4] text-[#141414] text-sm font-semibold"
               >
                 Mulai Menggunakan Signova
@@ -1007,6 +1093,7 @@ export const LandingPage: React.FC = () => {
               </Link>
               <Link
                 href="/lens"
+                onClick={(e) => handleSmoothNav(e, '/lens')}
                 className="signova-btn-luminous inline-flex items-center gap-2 px-6 py-3.5 min-h-[46px] rounded-full border border-[#595955] text-[#F8F7F4] text-sm font-medium"
               >
                 Jelajahi BISINDO
@@ -1019,7 +1106,7 @@ export const LandingPage: React.FC = () => {
       <footer className="bg-[#F8F7F4] border-t border-[#E7E5E0] py-14">
         <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-10 border-b border-[#E7E5E0]">
-            <div className="md:col-span-5">
+            <div className="md:col-span-4">
               <SignovaLogo size="md" showTagline href="/" />
               <p className="text-sm text-[#595955] mt-4 max-w-sm leading-relaxed">
                 Platform komunikasi, penemuan referensi visual, dan pembelajaran interaktif Bahasa
@@ -1027,70 +1114,110 @@ export const LandingPage: React.FC = () => {
               </p>
             </div>
 
-            <div className="md:col-span-3">
+            <div className="md:col-span-2">
               <div className="text-xs font-mono uppercase tracking-wider text-[#595955] mb-3">
                 Modul Produk
               </div>
               <ul className="space-y-2.5 text-sm text-[#343432]">
                 <li>
-                  <Link href="/communicate" className="hover:text-[#141414] transition">
+                  <Link
+                    href="/communicate"
+                    onClick={(e) => handleSmoothNav(e, '/communicate')}
+                    className="hover:text-[#141414] transition"
+                  >
                     Komunikasi
                   </Link>
                 </li>
                 <li>
-                  <Link href="/lens" className="hover:text-[#141414] transition">
+                  <Link
+                    href="/lens"
+                    onClick={(e) => handleSmoothNav(e, '/lens')}
+                    className="hover:text-[#141414] transition"
+                  >
                     Kamus Visual
                   </Link>
                 </li>
               </ul>
             </div>
 
-            <div className="md:col-span-4">
+            <div className="md:col-span-3">
               <div className="text-xs font-mono uppercase tracking-wider text-[#595955] mb-3">
                 Informasi & Kepercayaan
               </div>
-              <ul className="grid grid-cols-2 gap-x-6 gap-y-2.5 text-sm text-[#343432]">
+              <ul className="grid grid-cols-2 md:grid-cols-1 gap-y-2.5 gap-x-4 text-sm text-[#343432]">
                 <li>
-                  <Link href="/bantuan" className="hover:text-[#141414] transition">
+                  <Link
+                    href="/bantuan"
+                    onClick={(e) => handleSmoothNav(e, '/bantuan')}
+                    className="hover:text-[#141414] transition"
+                  >
                     Bantuan
                   </Link>
                 </li>
                 <li>
-                  <Link href="/tentang" className="hover:text-[#141414] transition">
+                  <Link
+                    href="/tentang"
+                    onClick={(e) => handleSmoothNav(e, '/tentang')}
+                    className="hover:text-[#141414] transition"
+                  >
                     Tentang
                   </Link>
                 </li>
                 <li>
-                  <Link href="/privasi" className="hover:text-[#141414] transition">
+                  <Link
+                    href="/privasi"
+                    onClick={(e) => handleSmoothNav(e, '/privasi')}
+                    className="hover:text-[#141414] transition"
+                  >
                     Privasi
                   </Link>
                 </li>
                 <li>
-                  <Link href="/ketentuan" className="hover:text-[#141414] transition">
+                  <Link
+                    href="/ketentuan"
+                    onClick={(e) => handleSmoothNav(e, '/ketentuan')}
+                    className="hover:text-[#141414] transition"
+                  >
                     Ketentuan
                   </Link>
                 </li>
                 <li>
-                  <Link href="/keterbatasan-ai" className="hover:text-[#141414] transition">
+                  <Link
+                    href="/keterbatasan-ai"
+                    onClick={(e) => handleSmoothNav(e, '/keterbatasan-ai')}
+                    className="hover:text-[#141414] transition"
+                  >
                     Keterbatasan AI
                   </Link>
                 </li>
               </ul>
             </div>
+
+            <div className="md:col-span-3">
+              <div className="text-xs font-mono uppercase tracking-wider text-[#595955] mb-3">
+                Tim Pengembang
+              </div>
+              <ul className="space-y-2 text-sm text-[#343432]">
+                <li>Imelda Anastasya Putri</li>
+                <li>Rafi Ahmad Fauzan</li>
+                <li>Marsha Anggun Candraningtyas</li>
+                <li>Rendy Aditya Pratama</li>
+              </ul>
+            </div>
           </div>
 
-          <div className="pt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[#595955]">
+          <div className="pt-6 flex flex-wrap items-center justify-between gap-3 text-xs text-[#595955]">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
               <span className="font-semibold text-[#141414]">Signova</span>
               <span aria-hidden="true">·</span>
-              <span className="font-mono">v1.2</span>
+              <span className="font-mono">v1.0</span>
               <span aria-hidden="true">·</span>
               <span>© 2026</span>
             </div>
-            <div className="font-medium text-[#343432]">[Nama Developer]</div>
           </div>
         </div>
       </footer>
+      </motion.div>
       </div>
     </MotionConfig>
   );

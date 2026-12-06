@@ -164,16 +164,20 @@ export const AuthTransitionProvider: React.FC<{ children: React.ReactNode }> = (
             transition={{ duration: 0.48, ease: EASE_OUT }}
             className="inline-flex items-center gap-3.5 select-none"
           >
-            <motion.img
-              src="/images/Logo%20Signova.jpg"
-              alt=""
-              width={44}
-              height={44}
+            <motion.span
               initial={{ scale: 0.72, opacity: 0, filter: 'blur(6px)' }}
               animate={{ scale: 1, opacity: 1, filter: 'blur(0px)' }}
               transition={{ duration: 0.36, ease: EASE_OUT }}
-              className="w-11 h-11 rounded-full object-cover invert shrink-0"
-            />
+              className="inline-flex shrink-0"
+            >
+              <img
+                src="/images/logo-signova.png"
+                alt=""
+                width={26}
+                height={48}
+                className="h-12 w-auto object-contain brightness-0 invert block"
+              />
+            </motion.span>
 
             <motion.span
               initial={{ width: 0, opacity: 0, x: -10, filter: 'blur(5px)' }}

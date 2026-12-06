@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import React, { useEffect, useRef, useState } from 'react';
-import { motion, MotionConfig } from 'motion/react';
+import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { useSignova } from '@/context/SignovaContext';
 import { SignovaLogo } from '@/components/shared/SignovaLogo';
@@ -23,74 +23,109 @@ const EASE_OUT = [0.22, 1, 0.36, 1] as const;
 export const PublicInfoPage: React.FC<{ active: PublicDocSlug }> = ({ active }) => {
   const router = useRouter();
   const { user } = useSignova();
-  const [leaveMode, setLeaveMode] = useState<'none' | 'tab' | 'page'>('none');
+  const [prevActive, setPrevActive] = useState<PublicDocSlug>(active);
+  const [currentTab, setCurrentTab] = useState<PublicDocSlug>(active);
+  if (active !== prevActive) {
+    setPrevActive(active);
+    setCurrentTab(active);
+  }
+
+  const [isLeavingPage, setIsLeavingPage] = useState(false);
   const pendingHrefRef = useRef<string | null>(null);
   const timerRef = useRef<number | null>(null);
+  const guardTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
-    TABS.forEach((t) => router.prefetch(t.href));
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setIsLeavingPage(false);
+    pendingHrefRef.current = null;
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    if (guardTimerRef.current !== null) {
+      window.clearTimeout(guardTimerRef.current);
+      guardTimerRef.current = null;
+    }
     router.prefetch('/');
     router.prefetch('/communicate');
+    const onPopState = () => {
+      const match = TABS.find((t) => t.href === window.location.pathname);
+      if (match) {
+        setCurrentTab(match.id);
+      }
+    };
+    window.addEventListener('popstate', onPopState);
     return () => {
+      window.removeEventListener('popstate', onPopState);
       if (timerRef.current !== null) {
         window.clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
+      if (guardTimerRef.current !== null) {
+        window.clearTimeout(guardTimerRef.current);
+        guardTimerRef.current = null;
       }
     };
   }, [router]);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setLeaveMode('none');
-    pendingHrefRef.current = null;
+    const match = TABS.find((t) => t.id === currentTab);
+    if (match) {
+      document.title = `${match.label} | Signova`;
+    }
+  }, [currentTab]);
+
+  const flushPendingNavigation = () => {
     if (timerRef.current !== null) {
       window.clearTimeout(timerRef.current);
       timerRef.current = null;
     }
-  }, [active]);
-
-  const flushPendingNavigation = () => {
     const href = pendingHrefRef.current;
     if (!href) return;
     pendingHrefRef.current = null;
-    if (timerRef.current !== null) {
-      window.clearTimeout(timerRef.current);
-      timerRef.current = null;
-    }
     router.push(href);
   };
 
   const startLeaveTransition = (
     e: React.MouseEvent<HTMLAnchorElement>,
-    href: string,
-    mode: 'tab' | 'page'
+    href: string
   ) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
     const prefersReduced =
       user.reducedMotion ||
       (typeof window !== 'undefined' &&
         window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
-    if (prefersReduced) return;
+    if (prefersReduced || typeof window === 'undefined') return;
 
     e.preventDefault();
-    if (leaveMode !== 'none') return;
+    if (isLeavingPage) return;
     pendingHrefRef.current = href;
-    setLeaveMode(mode);
-    timerRef.current = window.setTimeout(flushPendingNavigation, 440);
+    setIsLeavingPage(true);
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    if (guardTimerRef.current !== null) window.clearTimeout(guardTimerRef.current);
+    timerRef.current = window.setTimeout(flushPendingNavigation, 200);
+    guardTimerRef.current = window.setTimeout(() => {
+      setIsLeavingPage(false);
+    }, 800);
   };
 
   const handleTabClick = (
     e: React.MouseEvent<HTMLAnchorElement>,
-    tab: { id: PublicDocSlug; href: string }
+    tab: { id: PublicDocSlug; href: string; label: string }
   ) => {
-    if (tab.id === active) {
-      e.preventDefault();
-      return;
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    if (tab.id === currentTab) return;
+    setCurrentTab(tab.id);
+    if (typeof window !== 'undefined') {
+      window.history.pushState(null, '', tab.href);
+      if (window.scrollY > 120) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
     }
-    startLeaveTransition(e, tab.href, 'tab');
   };
-
-  const isLeavingPage = leaveMode === 'page';
-  const isLeavingTab = leaveMode === 'tab';
 
   return (
     <MotionConfig reducedMotion={user.reducedMotion ? 'always' : 'user'}>
@@ -101,7 +136,7 @@ export const PublicInfoPage: React.FC<{ active: PublicDocSlug }> = ({ active }) 
             <div className="flex items-center gap-3">
               <Link
                 href="/"
-                onClick={(e) => startLeaveTransition(e, '/', 'page')}
+                onClick={(e) => startLeaveTransition(e, '/')}
                 className="signova-btn-luminous-light inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-full bg-white border border-[#E7E5E0] text-xs font-medium text-[#141414]"
               >
                 <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
@@ -109,7 +144,7 @@ export const PublicInfoPage: React.FC<{ active: PublicDocSlug }> = ({ active }) 
               </Link>
               <Link
                 href="/communicate"
-                onClick={(e) => startLeaveTransition(e, '/communicate', 'page')}
+                onClick={(e) => startLeaveTransition(e, '/communicate')}
                 className="signova-btn-luminous inline-flex items-center gap-1.5 px-4 py-2 min-h-[38px] rounded-full bg-[#141414] text-white text-xs font-medium"
               >
                 Buka Aplikasi
@@ -120,16 +155,17 @@ export const PublicInfoPage: React.FC<{ active: PublicDocSlug }> = ({ active }) 
         </header>
 
         <motion.main
-          initial={{ opacity: 0, filter: 'blur(12px)', y: 12, scale: 0.988 }}
+          initial={{ opacity: 0, y: 10 }}
           animate={
             isLeavingPage
-              ? { opacity: 0, filter: 'blur(12px)', y: 12, scale: 0.988 }
-              : { opacity: 1, filter: 'blur(0px)', y: 0, scale: 1 }
+              ? { opacity: 0, y: -8 }
+              : { opacity: 1, y: 0 }
           }
-          transition={{ duration: isLeavingPage ? 0.36 : 0.48, ease: EASE_OUT }}
+          transition={{ duration: isLeavingPage ? 0.16 : 0.28, ease: EASE_OUT }}
           onAnimationComplete={() => {
             if (isLeavingPage) flushPendingNavigation();
           }}
+          style={{ willChange: 'opacity, transform' }}
           className="max-w-[1000px] mx-auto px-5 sm:px-8 py-12 sm:py-16"
         >
           <nav aria-label="Halaman Informasi" className="flex flex-wrap gap-2 pb-8 border-b border-[#E7E5E0]">
@@ -139,7 +175,7 @@ export const PublicInfoPage: React.FC<{ active: PublicDocSlug }> = ({ active }) 
                 href={t.href}
                 onClick={(e) => handleTabClick(e, t)}
                 className={`signova-nav-pour px-4 py-2 min-h-[38px] inline-flex items-center rounded-full text-xs font-medium ${
-                  active === t.id
+                  currentTab === t.id
                     ? 'signova-nav-pour-dark bg-[#141414] text-white'
                     : 'bg-white border border-[#858580] text-[#141414]'
                 }`}
@@ -149,24 +185,20 @@ export const PublicInfoPage: React.FC<{ active: PublicDocSlug }> = ({ active }) 
             ))}
           </nav>
 
-          <motion.div
-            key={active}
-            initial={{ opacity: 0, filter: 'blur(12px)', y: 12, scale: 0.988 }}
-            animate={
-              isLeavingTab
-                ? { opacity: 0, filter: 'blur(12px)', y: 12, scale: 0.988 }
-                : { opacity: 1, filter: 'blur(0px)', y: 0, scale: 1 }
-            }
-            transition={{ duration: isLeavingTab ? 0.36 : 0.48, ease: EASE_OUT }}
-            onAnimationComplete={() => {
-              if (isLeavingTab) flushPendingNavigation();
-            }}
-          >
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={currentTab}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.18, ease: EASE_OUT }}
+              style={{ willChange: 'opacity, transform' }}
+            >
 
-        {active === 'about' && (
+        {currentTab === 'about' && (
           <article className="mt-10 space-y-6">
             <span className="text-xs font-mono uppercase tracking-wider text-[#595955]">
-              Tentang Produk : Signova v1.2
+              Tentang Produk : Signova v1.0
             </span>
             <h1 className="font-serif text-[40px] sm:text-[56px] leading-[1.04]">
               Teknologi komunikasi inklusif yang menempatkan manusia di pusatnya.
@@ -197,7 +229,7 @@ export const PublicInfoPage: React.FC<{ active: PublicDocSlug }> = ({ active }) 
           </article>
         )}
 
-        {active === 'help' && (
+        {currentTab === 'help' && (
           <article className="mt-10 space-y-6">
             <span className="text-xs font-mono uppercase tracking-wider text-[#595955]">
               Panduan Penggunaan
@@ -229,7 +261,7 @@ export const PublicInfoPage: React.FC<{ active: PublicDocSlug }> = ({ active }) 
           </article>
         )}
 
-        {active === 'ai-limitations' && (
+        {currentTab === 'ai-limitations' && (
           <article className="mt-10 space-y-6">
             <span className="text-xs font-mono uppercase tracking-wider text-[#595955]">
               Transparansi Teknologi Asistif
@@ -262,7 +294,7 @@ export const PublicInfoPage: React.FC<{ active: PublicDocSlug }> = ({ active }) 
           </article>
         )}
 
-        {active === 'privacy' && (
+        {currentTab === 'privacy' && (
           <article className="mt-10 space-y-6">
             <span className="text-xs font-mono uppercase tracking-wider text-[#595955]">
               Privasi & Perlindungan Data
@@ -293,7 +325,7 @@ export const PublicInfoPage: React.FC<{ active: PublicDocSlug }> = ({ active }) 
           </article>
         )}
 
-        {active === 'terms' && (
+        {currentTab === 'terms' && (
           <article className="mt-10 space-y-6">
             <span className="text-xs font-mono uppercase tracking-wider text-[#595955]">
               Ketentuan Penggunaan Layanan
@@ -320,6 +352,7 @@ export const PublicInfoPage: React.FC<{ active: PublicDocSlug }> = ({ active }) 
           </article>
         )}
           </motion.div>
+          </AnimatePresence>
         </motion.main>
       </div>
     </MotionConfig>
