@@ -35,8 +35,8 @@ export const metadata: Metadata = {
   description:
     'Platform web responsif untuk komunikasi dua arah, pencarian kamus visual, pembelajaran adaptif, dan dokumentasi komunitas Bahasa Isyarat Indonesia (BISINDO).',
   icons: {
-    icon: '/icon.jpg',
-    apple: '/apple-icon.jpg',
+    icon: '/icon.png',
+    apple: '/apple-icon.png',
   },
 };
 

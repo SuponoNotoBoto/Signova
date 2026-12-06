@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useId, useMemo, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   ArrowLeft,
@@ -11,6 +11,7 @@ import {
   Loader2,
   RotateCcw,
   Search,
+  X,
 } from 'lucide-react';
 import { resolveModelAvailability } from '@/ai/sign-classifier';
 import { rankByCosineSimilarity } from '@/algorithms/cosine-similarity';
@@ -73,8 +74,42 @@ export const LensFeature: React.FC<{
   ]);
 
   const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedQuery, setDebouncedQuery] = useState('');
+  const [searchAwake, setSearchAwake] = useState(false);
+  const [isSearching, setIsSearching] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const searchTimerRef = useRef<number | null>(null);
+
+  const handleSearchValueChange = (val: string) => {
+    setSearchQuery(val);
+    if (searchTimerRef.current !== null) {
+      window.clearTimeout(searchTimerRef.current);
+      searchTimerRef.current = null;
+    }
+    if (!val.trim()) {
+      setDebouncedQuery('');
+      setIsSearching(false);
+      return;
+    }
+    setSearchAwake(true);
+    setIsSearching(true);
+    searchTimerRef.current = window.setTimeout(() => {
+      setDebouncedQuery(val);
+      setIsSearching(false);
+      searchTimerRef.current = null;
+    }, 300);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (searchTimerRef.current !== null) {
+        window.clearTimeout(searchTimerRef.current);
+      }
+    };
+  }, []);
+
   const searchSpeech = useIndonesianSpeechToText((transcript) => {
-    setSearchQuery(transcript);
+    handleSearchValueChange(transcript);
   });
   const [selectedCategoryId, setSelectedCategoryId] = useState('ALL');
   const [selectedRegion, setSelectedRegion] = useState('Semua Wilayah');
@@ -140,8 +175,8 @@ export const LensFeature: React.FC<{
         if (!matchesMain && !matchesVar) return false;
       }
       if (selectedLetter !== 'ALL' && !entry.gloss.startsWith(selectedLetter)) return false;
-      if (searchQuery.trim()) {
-        const q = searchQuery.trim().toLowerCase();
+      if (debouncedQuery.trim()) {
+        const q = debouncedQuery.trim().toLowerCase();
         return (
           entry.gloss.toLowerCase().includes(q) ||
           entry.title.toLowerCase().includes(q) ||
@@ -157,7 +192,7 @@ export const LensFeature: React.FC<{
     allowedCategoryIds,
     selectedRegion,
     selectedLetter,
-    searchQuery,
+    debouncedQuery,
   ]);
 
   const activeEntry: VocabularyEntry =
@@ -232,35 +267,125 @@ export const LensFeature: React.FC<{
         <div className="space-y-5">
           <div className="bg-white border border-[#E7E5E0] rounded-2xl p-4 sm:p-5 grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
             <div className="md:col-span-5">
-              <label htmlFor={searchInputId} className="block text-xs font-semibold mb-1">
+              <label htmlFor={searchInputId} className="block text-xs font-semibold mb-1.5">
                 Cari Kosakata atau Arti
               </label>
               <div className="flex items-center gap-2">
-                <div className="relative flex-1">
-                  <Search
-                    className="w-4 h-4 text-[#595955] absolute left-3 top-1/2 -translate-y-1/2"
-                    aria-hidden="true"
-                  />
-                  <input
-                    id={searchInputId}
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Contoh: terima kasih, dokter, belajar..."
-                    className="w-full pl-9 pr-3 py-2 min-h-[40px] rounded-xl bg-[#F8F7F4] border border-[#858580] text-sm"
-                  />
+                <div
+                  className={`signova-search-shell ${
+                    searchAwake || searchQuery.length > 0 ? 'is-awake flex-1' : 'shrink-0'
+                  }`}
+                >
+                  <div className="signova-search-ring h-full w-full">
+                    <div className="relative h-full w-full rounded-full bg-[#F8F7F4] flex items-center overflow-hidden">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSearchAwake(true);
+                          window.setTimeout(() => searchInputRef.current?.focus(), 60);
+                        }}
+                        aria-label="Buka kolom pencarian kosakata"
+                        className="w-[41px] h-[41px] shrink-0 inline-flex items-center justify-center rounded-full text-[#141414] hover:bg-white/70 transition"
+                      >
+                        {isSearching ? (
+                          <Loader2 className="w-4 h-4 animate-spin text-[#141414]" aria-hidden="true" />
+                        ) : (
+                          <Search className="w-4 h-4 text-[#141414]" aria-hidden="true" />
+                        )}
+                      </button>
+
+                      <input
+                        ref={searchInputRef}
+                        id={searchInputId}
+                        type="text"
+                        value={searchQuery}
+                        onFocus={() => setSearchAwake(true)}
+                        onBlur={() => {
+                          if (!searchQuery.trim()) setSearchAwake(false);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Escape') {
+                            handleSearchValueChange('');
+                            setSearchAwake(false);
+                            e.currentTarget.blur();
+                          }
+                        }}
+                        onChange={(e) => handleSearchValueChange(e.target.value)}
+                        placeholder="Contoh: terima kasih, dokter, belajar..."
+                        className={`bg-transparent text-sm text-[#141414] placeholder:text-[#595955] focus:outline-none transition-opacity duration-200 ${
+                          searchAwake || searchQuery.length > 0
+                            ? 'w-full pr-2 opacity-100'
+                            : 'w-0 p-0 opacity-0 pointer-events-none'
+                        }`}
+                      />
+
+                      {(searchAwake || searchQuery.length > 0) && (
+                        <button
+                          type="button"
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => {
+                            handleSearchValueChange('');
+                            setSearchAwake(false);
+                            searchInputRef.current?.blur();
+                          }}
+                          aria-label="Bersihkan dan tutup pencarian"
+                          className="w-8 h-8 mr-1 shrink-0 inline-flex items-center justify-center rounded-full text-[#595955] hover:text-[#141414] hover:bg-white transition"
+                        >
+                          <X className="w-3.5 h-3.5" aria-hidden="true" />
+                        </button>
+                      )}
+
+                      {isSearching && (
+                        <div
+                          aria-hidden="true"
+                          className="absolute bottom-0 left-3 right-3 h-[2px] bg-[#E7E5E0] overflow-hidden rounded-full"
+                        >
+                          <div className="signova-search-scan h-full w-2/5 bg-[#141414]" />
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 </div>
+
                 <VoiceInputButton
                   compact
                   isListening={searchSpeech.isListening}
-                  onClick={searchSpeech.toggleListening}
+                  onClick={() => {
+                    setSearchAwake(true);
+                    searchSpeech.toggleListening();
+                  }}
                   label="Suara"
                 />
               </div>
-              {searchSpeech.statusNote && (
-                <p role="status" className="text-[11px] text-[#595955] mt-1">
-                  {searchSpeech.statusNote}
-                </p>
+
+              {(searchAwake || searchQuery.trim().length > 0 || searchSpeech.statusNote) && (
+                <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px]">
+                  {isSearching ? (
+                    <span role="status" className="text-[#141414] font-medium">
+                      Mencari kosakata...
+                    </span>
+                  ) : debouncedQuery.trim() ? (
+                    <span
+                      role="status"
+                      className={
+                        filteredVocabulary.length > 0
+                          ? 'text-[#16805B] font-medium'
+                          : 'text-[#595955]'
+                      }
+                    >
+                      {filteredVocabulary.length > 0
+                        ? `Ditemukan ${filteredVocabulary.length} kosakata`
+                        : `Tidak ada hasil untuk "${debouncedQuery.trim()}"`}
+                    </span>
+                  ) : (
+                    <span className="text-[#595955]">Ketik kata atau arti isyarat</span>
+                  )}
+                  {searchSpeech.statusNote && (
+                    <span role="status" className="text-[#595955]">
+                      · {searchSpeech.statusNote}
+                    </span>
+                  )}
+                </div>
               )}
             </div>
 
@@ -344,7 +469,8 @@ export const LensFeature: React.FC<{
               <button
                 type="button"
                 onClick={() => {
-                  setSearchQuery('');
+                  handleSearchValueChange('');
+                  setSearchAwake(false);
                   setSelectedCategoryId('ALL');
                   setSelectedRegion('Semua Wilayah');
                   setSelectedLetter('ALL');
@@ -356,7 +482,11 @@ export const LensFeature: React.FC<{
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div
+              className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 transition-opacity duration-200 ${
+                isSearching ? 'opacity-55' : 'opacity-100'
+              }`}
+            >
               {filteredVocabulary.map((entry) => {
                 const isBookmarked = bookmarks.includes(entry.id);
                 const thumbUrl = getSignReferenceImage(entry.gloss);

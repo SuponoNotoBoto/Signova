@@ -41,46 +41,35 @@ export const DashboardFeature: React.FC = () => {
 
     gsap.registerPlugin(ScrollTrigger);
 
+    const isBelowFold = (el: HTMLElement) =>
+      el.getBoundingClientRect().top > window.innerHeight * 0.95;
+
     const ctx = gsap.context(() => {
-      // 1) Hero floating module chips: converge on entrance + drift/spread on scroll
+      // 1) Hero floating module chips: drift/spread on scroll without hiding above-the-fold elements
       const chips = gsap.utils.toArray<HTMLElement>('[data-dash-chip]', root);
-      if (chips.length > 0) {
-        gsap.fromTo(
-          chips,
-          { y: -18, scale: 0.88, opacity: 0 },
-          {
-            y: 0,
-            scale: 1,
-            opacity: 1,
-            duration: 0.65,
-            stagger: 0.08,
-            ease: 'power3.out',
-            clearProps: 'transform,opacity',
-          }
-        );
-
-        chips.forEach((chip, idx) => {
-          const xSpread = idx === 0 ? -18 : idx === 2 ? 18 : 0;
-          const yDrift = idx === 1 ? -14 : -8;
-          gsap.to(chip, {
-            x: xSpread,
-            y: yDrift,
-            ease: 'none',
-            scrollTrigger: {
-              trigger: '[data-dash-hero]',
-              start: 'top top+=80',
-              end: 'bottom top',
-              scrub: 0.6,
-            },
-          });
+      chips.forEach((chip, idx) => {
+        const xSpread = idx === 0 ? -18 : idx === 2 ? 18 : 0;
+        const yDrift = idx === 1 ? -14 : -8;
+        gsap.to(chip, {
+          x: xSpread,
+          y: yDrift,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: '[data-dash-hero]',
+            start: 'top top+=80',
+            end: 'bottom top',
+            scrub: 0.6,
+          },
         });
-      }
+      });
 
-      // 2) Bento 3-card action grid staggered scale-in
-      const bentoCards = gsap.utils.toArray<HTMLElement>('[data-dash-bento]', root);
-      if (bentoCards.length > 0) {
+      // 2) Bento 3-card action grid staggered scale-in (only when below the fold on entry)
+      const belowBento = gsap.utils
+        .toArray<HTMLElement>('[data-dash-bento]', root)
+        .filter(isBelowFold);
+      if (belowBento.length > 0) {
         gsap.fromTo(
-          bentoCards,
+          belowBento,
           { y: 36, scale: 0.92, opacity: 0 },
           {
             y: 0,
@@ -99,9 +88,9 @@ export const DashboardFeature: React.FC = () => {
         );
       }
 
-      // 3) Saved vocabulary card reveal
+      // 3) Saved vocabulary card reveal (only when below the fold on entry)
       const savedCard = root.querySelector<HTMLElement>('[data-dash-saved]');
-      if (savedCard) {
+      if (savedCard && isBelowFold(savedCard)) {
         gsap.fromTo(
           savedCard,
           { y: 28, opacity: 0 },
