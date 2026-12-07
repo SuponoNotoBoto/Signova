@@ -290,7 +290,7 @@ export const CommunicateFeature: React.FC<{ initialTab?: 'translator' | 'room' }
   };
 
   // Speech-to-Text for Smart Sentence Builder & Conversation Room
-  const [roomInputModality, setRoomInputModality] = useState<'Teks Manual' | 'Suara ke Teks'>('Teks Manual');
+  const [roomInputModality, setRoomInputModality] = useState<ConversationMessage['modality']>('Teks Manual');
   const builderSpeech = useIndonesianSpeechToText((transcript) => {
     setFinalMessageOverride((prev) => {
       const base = (prev ?? aiSuggestion).trim();
@@ -316,6 +316,31 @@ export const CommunicateFeature: React.FC<{ initialTab?: 'translator' | 'room' }
   const [singleDeviceTurn, setSingleDeviceTurn] = useState<'signer' | 'listener'>('signer');
   const messageQueueRef = useRef(new ProcessingQueue<ConversationMessage>());
   const [messages, setMessages] = useState<ConversationMessage[]>([]);
+  const tabRef = useRef(tab);
+  const roomModeRef = useRef(roomMode);
+  const prevSyncedGestureRef = useRef('');
+
+  useEffect(() => {
+    tabRef.current = tab;
+  }, [tab]);
+  useEffect(() => {
+    roomModeRef.current = roomMode;
+  }, [roomMode]);
+
+  const inActiveRoom = tab === 'room' && (roomMode === 'single' || roomMode === 'dual');
+  useEffect(() => {
+    if (!inActiveRoom) return;
+    const trimmed = finalMessage.trim();
+    if (!trimmed) {
+      prevSyncedGestureRef.current = '';
+      return;
+    }
+    if (finalMessage !== prevSyncedGestureRef.current) {
+      prevSyncedGestureRef.current = finalMessage;
+      setRoomInputText(finalMessage);
+      setRoomInputModality('Isyarat ke Teks');
+    }
+  }, [finalMessage, inActiveRoom]);
 
   useEffect(() => {
     if (!activeRoomId || !user.id) return;
@@ -567,6 +592,13 @@ export const CommunicateFeature: React.FC<{ initialTab?: 'translator' | 'room' }
       setMessages((prev) => [...prev, flushed]);
     }
     setRoomInputText('');
+    setRoomInputModality('Teks Manual');
+    prevSyncedGestureRef.current = '';
+    if (modality === 'Isyarat ke Teks') {
+      setTokens([]);
+      setFinalMessageOverride(null);
+      setIsMessageConfirmed(false);
+    }
     return true;
   };
 
@@ -694,7 +726,17 @@ export const CommunicateFeature: React.FC<{ initialTab?: 'translator' | 'room' }
         setIsMessageConfirmed(true);
         const res = speakIndonesian(msg, user.speechRate || 1.0);
         setSpeechNotice(res.message);
-        setHandsFreeStatus(`Kalimat dibacakan otomatis: "${msg}"`);
+        if (
+          tabRef.current === 'room' &&
+          (roomModeRef.current === 'single' || roomModeRef.current === 'dual')
+        ) {
+          prevSyncedGestureRef.current = msg;
+          setRoomInputText(msg);
+          setRoomInputModality('Isyarat ke Teks');
+          setHandsFreeStatus(`Hasil isyarat masuk ke Room Chat Signova: "${msg}"`);
+        } else {
+          setHandsFreeStatus(`Kalimat dibacakan otomatis: "${msg}"`);
+        }
       }, 2500);
     }
   };
@@ -715,24 +757,52 @@ export const CommunicateFeature: React.FC<{ initialTab?: 'translator' | 'room' }
           </p>
         </div>
 
-        <div className="inline-flex flex-wrap gap-1 bg-white border border-[#E7E5E0] p-1 rounded-full self-start">
-          {(
-            [
-              { id: 'translator', label: 'Penerjemah Langsung' },
-              { id: 'room', label: 'Ruang Percakapan' },
-            ] as const
-          ).map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setTab(t.id)}
-              className={`px-4 py-2 min-h-[38px] rounded-full text-xs font-medium transition ${
-                tab === t.id ? 'bg-[#141414] text-white' : 'text-[#343432] hover:bg-[#F8F7F4]'
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
+        <div className="flex flex-col items-start md:items-end gap-2.5 self-start md:self-end">
+          <div className="inline-flex flex-wrap gap-1 bg-white border border-[#E7E5E0] p-1 rounded-full">
+            {(
+              [
+                { id: 'translator', label: 'Penerjemah Langsung' },
+                { id: 'room', label: 'Ruang Percakapan' },
+              ] as const
+            ).map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setTab(t.id)}
+                className={`px-4 py-2 min-h-[38px] rounded-full text-xs font-medium transition ${
+                  tab === t.id ? 'bg-[#141414] text-white' : 'text-[#343432] hover:bg-[#F8F7F4]'
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+
+          {tab === 'room' && (roomMode === 'single' || roomMode === 'dual') && (
+            <div className="inline-flex items-center gap-2.5 bg-white border border-[#E7E5E0] p-1 pl-4 pr-1.5 rounded-full shadow-[0_2px_10px_rgba(20,20,20,0.03)]">
+              <span
+                className={`w-2.5 h-2.5 rounded-full shrink-0 ${
+                  roomMode === 'single' ? 'bg-[#141414]' : 'bg-[#16805B]'
+                }`}
+                aria-hidden="true"
+              />
+              <span className="text-xs font-medium text-[#595955]">
+                {roomMode === 'single' ? 'Ruang 1 Perangkat' : 'Ruang Realtime'}
+              </span>
+              {roomMode === 'dual' && roomCode && (
+                <button
+                  type="button"
+                  onClick={() => void copyToClipboard(roomCode)}
+                  className="inline-flex items-center gap-2 px-4 py-2 min-h-[38px] rounded-full bg-[#E5EAAE] hover:bg-[#dbe297] text-[#141414] font-mono text-xs font-bold tracking-wider transition"
+                  aria-label={`Salin kode ruang ${roomCode}`}
+                  title="Klik untuk menyalin kode ruang"
+                >
+                  <span>{roomCode}</span>
+                  <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          )}
         </div>
       </div>
 
@@ -852,14 +922,9 @@ export const CommunicateFeature: React.FC<{ initialTab?: 'translator' | 'room' }
             {tab === 'room' && (roomMode === 'single' || roomMode === 'dual') && (
               <section className="bg-white border border-[#E7E5E0] rounded-2xl p-5 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E7E5E0]">
-                  <div>
-                    <span className="text-[11px] font-mono text-[#595955]">
-                      {roomMode === 'single' ? 'RUANG 1 PERANGKAT' : `RUANG REALTIME : ${roomCode}`}
-                    </span>
-                    <h2 className="text-sm font-semibold text-[#141414]">
-                      {roomStatusNotice || 'Linimasa Percakapan Terkonfirmasi'}
-                    </h2>
-                  </div>
+                  <h2 className="text-sm font-semibold text-[#141414]">
+                    {roomStatusNotice || 'Linimasa Percakapan Terkonfirmasi'}
+                  </h2>
 
                   <div className="flex flex-wrap items-center gap-1.5">
                     {roomMode === 'single' && (
@@ -919,23 +984,31 @@ export const CommunicateFeature: React.FC<{ initialTab?: 'translator' | 'room' }
                   onSubmit={(e) => {
                     e.preventDefault();
                     void enqueueAndSendRoomMessage(roomInputText, roomInputModality);
-                    setRoomInputModality('Teks Manual');
                   }}
                   className="space-y-2 pt-3 border-t border-[#E7E5E0]"
                 >
-                  <div className="flex flex-wrap gap-2">
-                    <label htmlFor={roomMsgInputId} className="sr-only">
-                      Tulis pesan percakapan
+                  <div className="flex items-center justify-between gap-2">
+                    <label htmlFor={roomMsgInputId} className="text-[11px] font-medium text-[#595955]">
+                      Room Chat Signova
                     </label>
+                    {roomInputModality === 'Isyarat ke Teks' && roomInputText.trim() && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#E5EAAE] text-[#141414] text-[10px] font-semibold">
+                        Hasil Isyarat siap dikirim
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap gap-2">
                     <input
                       id={roomMsgInputId}
                       type="text"
                       value={roomInputText}
                       onChange={(e) => {
                         setRoomInputText(e.target.value);
-                        setRoomInputModality('Teks Manual');
+                        if (roomInputModality !== 'Isyarat ke Teks' || !e.target.value.trim()) {
+                          setRoomInputModality('Teks Manual');
+                        }
                       }}
-                      placeholder="Tulis pesan atau dikte lewat suara..."
+                      placeholder="Room Chat Signova — ketik pesan atau hasil isyarat..."
                       className="flex-1 min-w-[160px] px-3 py-2 min-h-[38px] rounded-xl bg-[#F8F7F4] border border-[#858580] text-xs sm:text-sm"
                     />
                     <VoiceInputButton
