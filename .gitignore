@@ -34,7 +34,11 @@ ai/models/*.keras
 ai/models/*.h5
 ai/models/*.task
 !ai/models/.gitkeep
+.env.local
 
 # OS & Editor
 .DS_Store
 Thumbs.db
+prd.md
+design.md
+AGENTS.md
